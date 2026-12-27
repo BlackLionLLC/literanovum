@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteraNovum — Data-Driven Literacy Without Textbooks</title>
+  <meta name="description" content="LiteraNovum replaces traditional textbook overhead with interest-driven digital reading and passive telemetry diagnostics." />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --text-main: #1c242b;
+      --text-muted: #52606d;
+      --accent: #1b4965;
+      --accent-hover: #13354a;
+      --highlight: #d97706;
+      --border: #e4e7eb;
+      --radius: 8px;
+      --max-w: 960px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navigation */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav-container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      color: var(--highlight);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      padding: 0.7rem 1.35rem;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(27, 73, 101, 0.06);
+    }
+
+    /* Hero */
+    .hero {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 5rem 1.5rem 4rem;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--highlight);
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+      line-height: 1.18;
+      color: var(--text-main);
+      max-width: 780px;
+      margin: 0 auto 1.25rem;
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 640px;
+      margin: 0 auto 2.25rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Pillars Grid */
+    .section {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-header {
+      margin-bottom: 2.25rem;
+    }
+
+    .section-header h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      max-width: 620px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.65rem;
+      color: var(--accent);
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Pilot Callout */
+    .pilot-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--highlight);
+      border-radius: var(--radius);
+      padding: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .pilot-box-text {
+      max-width: 580px;
+    }
+
+    .pilot-box-text h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .pilot-box-text p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 3rem;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* Simple Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 440px;
+      width: 100%;
+      padding: 2rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="brand">Litera<span>Novum</span></a>
+      <nav class="nav-links">
+        <a href="#approach">Approach</a>
+        <a href="#pilot">Pilot Program</a>
+        <a href="reader.html" class="btn btn-primary">Open Reader Prototype</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">Next-Generation Literacy Engine</span>
+      <h1>High-Growth Reading Without Textbook Overhead</h1>
+      <p>
+        LiteraNovum pairs interest-driven digital libraries with silent, non-punitive telemetry—giving schools measurable literacy gains without costly print curricula or disruptive testing cycles.
+      </p>
+      <div class="hero-actions">
+        <a href="reader.html" class="btn btn-primary">Launch Pilot Sandbox</a>
+        <button type="button" class="btn btn-secondary" onclick="openModal()">Request Pilot Information</button>
+      </div>
+    </section>
+
+    <section id="approach" class="section">
+      <div class="section-header">
+        <h2>How LiteraNovum Works</h2>
+        <p>Built for low-bandwidth classrooms and tablet labs, focusing student energy on real reading rather than worksheets.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Choice-Driven Reading</h3>
+          <p>
+            Students select from curated chapter books, young adult fiction, and narrative non-fiction matched to their interests—eliminating the stigma of leveled tracking.
+          </p>
+        </div>
+        <div class="card">
+          <h3>2. Silent Diagnostic Telemetry</h3>
+          <p>
+            After a single brief intake baseline, background fluency, gaze stability, and interaction signals project student growth naturally during everyday reading blocks.
+          </p>
+        </div>
+        <div class="card">
+          <h3>3. Offline-First Architecture</h3>
+          <p>
+            Designed to run reliably in shared tablet labs without continuous internet access, syncing anonymized progress metrics cleanly when connectivity is available.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pilot" class="section">
+      <div class="pilot-box">
+        <div class="pilot-box-text">
+          <h3>2026–2027 School Pilot Initiative</h3>
+          <p>
+            We are partnering with select schools to validate classroom-level reading velocity and diagnostic accuracy across foundational and secondary cohorts.
+          </p>
+        </div>
+        <div>
+          <button type="button" class="btn btn-primary" onclick="openModal()">Partner With Us</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 LiteraNovum. All rights reserved.</p>
+  </footer>
+
+  <!-- Partner Contact Modal -->
+  <div id="contactModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle">Pilot Program Inquiry</h3>
+      <p>Share your school or organization details and we will follow up with pilot specifications.</p>
+      <form id="inquiryForm" onsubmit="handleInquiry(event)">
+        <div class="form-group">
+          <label for="name">Name &amp; Role</label>
+          <input type="text" id="name" required placeholder="e.g., Dawit Bekele, Academic Director" />
+        </div>
+        <div class="form-group">
+          <label for="org">School / Institution</label>
+          <input type="text" id="org" required placeholder="School name & city" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" required placeholder="you@institution.org" />
+        </div>
+        <div class="form-group">
+          <label for="notes">Cohort Size &amp; Device Setup</label>
+          <textarea id="notes" rows="3" placeholder="Approximate student count and available tablets/computers"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Inquiry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById("contactModal");
+
+    function openModal() {
+      modal.classList.add("active");
+    }
+
+    function closeModal() {
+      modal.classList.remove("active");
+    }
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    function handleInquiry(e) {
+      e.preventDefault();
+      // Placeholder: Wire this to your Cloudflare Function endpoint (/api/inquiry) once deployed
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.textContent = "Submitted";
+      btn.disabled = true;
+      setTimeout(() => {
+        closeModal();
+        e.target.reset();
+        btn.textContent = "Send Inquiry";
+        btn.disabled = false;
+      }, 900);
+    }
+  </script>
+</body>
+</html>
