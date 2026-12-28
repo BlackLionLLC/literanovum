@@ -374,6 +374,438 @@
     </section>
 
     <!-- [PART 3 WILL GO HERE] -->
+        <!-- STAGE 3: DISTRACTION-FREE READER -->
+    <section id="stage-3" class="panel">
+      <div class="reader-toolbar">
+        <div class="book-tabs" id="bookTabs"></div>
+        <div style="display:flex; gap:0.4rem; align-items:center;">
+          <button class="book-tab" onclick="adjustFontSize(-0.1)" title="Decrease text size">A&minus;</button>
+          <button class="book-tab" onclick="adjustFontSize(0.1)" title="Increase text size">A+</button>
+        </div>
+      </div>
+
+      <h2 id="bookTitle" style="margin-bottom:0.25rem;"></h2>
+      <p id="bookAuthor" class="subtitle" style="margin-bottom:1.25rem;"></p>
+
+      <div id="readerBody" class="reader-body"></div>
+
+      <div id="glossBox" class="gloss-box">
+        <strong id="glossWord"></strong>: <span id="glossDef"></span>
+      </div>
+    </section>
+  </main>
+
+  <!-- OFFLINE TELEMETRY INSPECTOR (FOR PILOT TESTING) -->
+  <div class="telemetry-drawer">
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+      <button class="btn btn-outline" style="font-size:0.82rem; padding:0.45rem 0.9rem;" onclick="toggleTelemetryView()">
+        Inspect Offline Telemetry (IndexedDB)
+      </button>
+      <button class="btn btn-outline" style="font-size:0.82rem; padding:0.45rem 0.9rem;" onclick="toggleSensorStub('webgazer')">
+        WebGazer Hook: <span id="wgStatus">Standby</span>
+      </button>
+      <button class="btn btn-outline" style="font-size:0.82rem; padding:0.45rem 0.9rem;" onclick="toggleSensorStub('vosk')">
+        Vosk Audio Hook: <span id="voskStatus">Standby</span>
+      </button>
+    </div>
+    <div id="telemetryPanel" class="telemetry-panel"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. LOCAL INDEXEDDB TELEMETRY ENGINE (OFFLINE-FIRST)
+       ========================================================================= */
+    const DB_NAME = "LiteraNovumTelemetry";
+    const DB_VERSION = 1;
+    let db = null;
+
+    const sessionState = {
+      sessionId: "sess_" + Date.now(),
+      startedAt: new Date().toISOString(),
+      interests: [],
+      motivationScores: {},
+      motivationIndex: null,
+      routingProbe: { items: [], correctCount: 0, avgLatencyMs: 0, assignedTrack: null },
+      baselineAnswers: [],
+      readingEvents: [],
+      activeBookId: null,
+      bookOpenedAt: null,
+      sensors: { webgazer: false, vosk: false }
+    };
+
+    function initDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("sessions")) {
+            database.createObjectStore("sessions", { keyPath: "sessionId" });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          persistSession();
+          resolve(db);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function persistSession() {
+      if (!db) return;
+      const tx = db.transaction("sessions", "readwrite");
+      tx.objectStore("sessions").put(JSON.parse(JSON.stringify(sessionState)));
+      const panel = document.getElementById("telemetryPanel");
+      if (panel && panel.classList.contains("active")) {
+        panel.textContent = JSON.stringify(sessionState, null, 2);
+      }
+    }
+
+    /* =========================================================================
+       2. STAGE 1: NON-PUNITIVE INTAKE & MOTIVATION BASELINE
+       ========================================================================= */
+    const MOTIVATION_QUESTIONS = [
+      "I enjoy reading when I get to pick the story or topic.",
+      "When I see a hard word, I try to figure it out instead of skipping.",
+      "Reading helps me learn things I actually care about.",
+      "I feel comfortable reading quietly on my own.",
+      "I look forward to having time to read during the school day."
+    ];
+
+    const LIKERT_LABELS = ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"];
+
+    function renderIntake() {
+      document.querySelectorAll("#interestGrid .chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          chip.classList.toggle("selected");
+          sessionState.interests = Array.from(document.querySelectorAll("#interestGrid .chip.selected"))
+            .map((c) => c.dataset.topic);
+          validateIntake();
+          persistSession();
+        });
+      });
+
+      const container = document.getElementById("motivationContainer");
+      MOTIVATION_QUESTIONS.forEach((q, idx) => {
+        const div = document.createElement("div");
+        div.className = "likert-item";
+        div.innerHTML = `<div class="likert-q">${idx + 1}. ${q}</div>
+          <div class="likert-scale">
+            ${LIKERT_LABELS.map((label, val) => `
+              <label>
+                <input type="radio" name="mot_${idx}" value="${val + 1}" onchange="recordMotivation(${idx}, ${val + 1})" />
+                ${label}
+              </label>
+            `).join("")}
+          </div>`;
+        container.appendChild(div);
+      });
+    }
+
+    function recordMotivation(idx, val) {
+      sessionState.motivationScores[idx] = val;
+      const vals = Object.values(sessionState.motivationScores);
+      if (vals.length === MOTIVATION_QUESTIONS.length) {
+        sessionState.motivationIndex = Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+      }
+      validateIntake();
+      persistSession();
+    }
+
+    function validateIntake() {
+      const okInterests = sessionState.interests.length >= 2;
+      const okMot = Object.keys(sessionState.motivationScores).length === MOTIVATION_QUESTIONS.length;
+      document.getElementById("btnStartStage2").disabled = !(okInterests && okMot);
+    }
+
+    /* =========================================================================
+       3. STAGE 2: 2-MINUTE MAZE ROUTING PROBE & ADAPTIVE BASELINE
+       ========================================================================= */
+    // Every 7th word replaced with a 3-choice inline dropdown (10 items)
+    const MAZE_SEGMENTS = [
+      { text: "Early in the morning, the small ", options: ["boat", "table", "sing"], answer: "boat" },
+      { text: "left the quiet harbor and headed toward ", options: ["the", "blue", "jump"], answer: "the" },
+      { text: "open sea. Marta checked her compass and ", options: ["folded", "purple", "quickly"], answer: "folded" },
+      { text: "the paper map inside her dry coat ", options: ["pocket.", "under.", "shouted."], answer: "pocket." },
+      { text: "Dark clouds were gathering along the eastern ", options: ["horizon,", "pencil,", "running,"], answer: "horizon," },
+      { text: "so she knew the wind would soon ", options: ["grow", "shoe", "green"], answer: "grow" },
+      { text: "stronger. Her older brother adjusted the main ", options: ["sail", "cook", "cold"], answer: "sail" },
+      { text: "while keeping a steady watch on the ", options: ["waves", "laugh", "heavy"], answer: "waves" },
+      { text: "ahead. They needed to reach the island ", options: ["before", "window", "softly"], answer: "before" },
+      { text: "noon to deliver fresh supplies to the ", options: ["weather", "bright", "climbed"], answer: "weather" },
+      { text: "station on the northern cliff.", options: null }
+    ];
+
+    let mazeTimerInterval = null;
+    let mazeSecondsLeft = 120;
+    let mazeStartedAt = 0;
+
+    function initMazeProbe() {
+      const container = document.getElementById("mazeContainer");
+      container.innerHTML = "";
+      mazeStartedAt = performance.now();
+
+      MAZE_SEGMENTS.forEach((seg, idx) => {
+        container.appendChild(document.createTextNode(seg.text));
+        if (seg.options) {
+          const sel = document.createElement("select");
+          sel.className = "maze-select";
+          sel.dataset.idx = idx;
+          sel.innerHTML = `<option value="">[choose]</option>` +
+            seg.options.map((opt) => `<option value="${opt}">${opt}</option>`).join("");
+          sel.addEventListener("change", (e) => {
+            const latency = Math.round(performance.now() - mazeStartedAt);
+            const existing = sessionState.routingProbe.items.find((i) => i.idx === idx);
+            const record = {
+              idx,
+              selected: e.target.value,
+              correct: e.target.value === seg.answer,
+              timestampOffsetMs: latency
+            };
+            if (existing) Object.assign(existing, record);
+            else sessionState.routingProbe.items.push(record);
+            persistSession();
+          });
+          container.appendChild(sel);
+        }
+      });
+
+      mazeTimerInterval = setInterval(() => {
+        mazeSecondsLeft--;
+        const mins = String(Math.floor(mazeSecondsLeft / 60)).padStart(2, "0");
+        const secs = String(mazeSecondsLeft % 60).padStart(2, "0");
+        document.getElementById("mazeTimer").textContent = `Time Remaining: ${mins}:${secs}`;
+        if (mazeSecondsLeft <= 0) {
+          clearInterval(mazeTimerInterval);
+          completeRoutingProbe();
+        }
+      }, 1000);
+    }
+
+    function completeRoutingProbe() {
+      clearInterval(mazeTimerInterval);
+      const correctCount = sessionState.routingProbe.items.filter((i) => i.correct).length;
+      const latencies = sessionState.routingProbe.items.map((i) => i.timestampOffsetMs);
+      const avgLatency = latencies.length
+        ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+        : 0;
+
+      // Silent routing threshold: >= 8/10 routes to Upper-Tier diagnostic; < 8 routes to Foundational Maze
+      const track = correctCount >= 8 ? "Upper-Tier Accuplacer Diagnostic" : "Foundational Maze Battery";
+      sessionState.routingProbe.correctCount = correctCount;
+      sessionState.routingProbe.avgLatencyMs = avgLatency;
+      sessionState.routingProbe.assignedTrack = track;
+      persistSession();
+
+      document.getElementById("routingPhase").style.display = "none";
+      const basePhase = document.getElementById("baselinePhase");
+      basePhase.style.display = "block";
+
+      const baseContainer = document.getElementById("baselineContainer");
+      if (track === "Upper-Tier Accuplacer Diagnostic") {
+        document.getElementById("baselineTitle").textContent = "Reading Comprehension Check-In";
+        document.getElementById("baselineSubtitle").textContent = "Read the short excerpt and answer the question below (untimed).";
+        baseContainer.innerHTML = `
+          <p style="font-family:Georgia,serif; background:var(--bg); padding:1rem; border-radius:6px; margin-bottom:1rem;">
+            "Although early cartographers lacked satellite imagery, they combined astronomical sightings with meticulous coastal soundings to produce charts whose accuracy still astonishes modern navigators."
+          </p>
+          <p style="font-weight:600; margin-bottom:0.6rem;">Which choice best states the main point of the sentence?</p>
+          <label style="display:block; margin-bottom:0.4rem;"><input type="radio" name="acc_q1" value="a" onchange="recordBaseline('acc_q1','a')"> Early mapmakers achieved remarkable precision using observational methods.</label>
+          <label style="display:block; margin-bottom:0.4rem;"><input type="radio" name="acc_q1" value="b" onchange="recordBaseline('acc_q1','b')"> Modern navigators rarely rely on coastal depth measurements.</label>
+          <label style="display:block;"><input type="radio" name="acc_q1" value="c" onchange="recordBaseline('acc_q1','c')"> Satellite imagery has completely replaced astronomical observation.</label>
+        `;
+      } else {
+        document.getElementById("baselineTitle").textContent = "Story Continuity Check-In";
+        document.getElementById("baselineSubtitle").textContent = "Pick the words that complete the next part of the story.";
+        baseContainer.innerHTML = `
+          <p style="font-family:Georgia,serif; font-size:1.1rem; line-height:2;">
+            When the boat reached the stone dock, the station keeper waved a bright
+            <select class="maze-select" onchange="recordBaseline('found_1', this.value)">
+              <option value="">[choose]</option>
+              <option value="lantern">lantern</option>
+              <option value="carpet">carpet</option>
+              <option value="whisper">whisper</option>
+            </select>
+            to guide them safely into the sheltered
+            <select class="maze-select" onchange="recordBaseline('found_2', this.value)">
+              <option value="">[choose]</option>
+              <option value="cove.">cove.</option>
+              <option value="apple.">apple.</option>
+              <option value="seven.">seven.</option>
+            </select>
+          </p>
+        `;
+      }
+    }
+
+    function recordBaseline(itemId, val) {
+      sessionState.baselineAnswers.push({ itemId, val, atMs: Math.round(performance.now()) });
+      persistSession();
+    }
+
+    function completeBaseline() {
+      goToStage(3);
+    }
+
+    /* =========================================================================
+       4. STAGE 3: DISTRACTION-FREE READER & TAP-TO-GLOSS
+       ========================================================================= */
+    const SAMPLE_LIBRARY = [
+      {
+        id: "call_wild",
+        topic: "Adventure",
+        title: "The Call of the Wild (Excerpt)",
+        author: "Jack London — Public Domain",
+        paragraphs: [
+          "Buck did not read the newspapers, or he would have known that trouble was brewing, not alone for himself, but for every tide-water dog, strong of muscle and with warm, long hair, from Puget Sound to San Diego.",
+          "Because men, groping in the Arctic darkness, had found a yellow metal, and because steamship and transportation companies were booming the find, thousands of men were rushing into the Northland. These men wanted dogs, and the dogs they wanted were heavy dogs, with strong muscles by which to toil, and furry coats to protect them from the frost."
+        ]
+      },
+      {
+        id: "hound_baskervilles",
+        topic: "Mystery",
+        title: "The Hound of the Baskervilles (Excerpt)",
+        author: "Arthur Conan Doyle — Public Domain",
+        paragraphs: [
+          "Mr. Sherlock Holmes, who was usually very late in the mornings, save upon those not infrequent occasions when he was up all night, was seated at the breakfast table. I stood upon the hearth-rug and picked up the stick which our visitor had left behind him the night before.",
+          "It was a fine, thick piece of wood, bulbous-headed, of the sort which is known as a Penang lawyer. Just under the head was a broad silver band nearly an inch across."
+        ]
+      },
+      {
+        id: "origin_species",
+        topic: "Science",
+        title: "The Voyage of the Beagle (Excerpt)",
+        author: "Charles Darwin — Public Domain",
+        paragraphs: [
+          "After having been twice driven back by heavy southwestern gales, Her Majesty's ship Beagle, a ten-gun brig, under the command of Captain Fitz Roy, R.N., sailed from Devonport on the 27th of December, 1831.",
+          "The object of the expedition was to complete the survey of Patagonia and Tierra del Fuego, and to carry a chain of chronometrical measurements round the World."
+        ]
+      }
+    ];
+
+    const OFFLINE_GLOSSARY = {
+      brewing: "beginning to develop or form (often referring to trouble or a storm).",
+      groping: "searching blindly or uncertainly with the hands.",
+      toil: "to work extremely hard and continuously.",
+      infrequent: "not occurring often; rare.",
+      hearth: "the floor of a fireplace or the area right in front of it.",
+      expedition: "a journey undertaken by a group of people with a specific scientific or exploration purpose.",
+      chronometrical: "relating to the exact measurement of time for navigation."
+    };
+
+    let currentFontRem = 1.18;
+
+    function initReader() {
+      // Prioritize books matching student interests, while keeping full shelf open (zero gating)
+      const sorted = [...SAMPLE_LIBRARY].sort((a, b) => {
+        const aMatch = sessionState.interests.includes(a.topic) ? -1 : 1;
+        const bMatch = sessionState.interests.includes(b.topic) ? -1 : 1;
+        return aMatch - bMatch;
+      });
+
+      const tabs = document.getElementById("bookTabs");
+      tabs.innerHTML = "";
+      sorted.forEach((book, i) => {
+        const btn = document.createElement("button");
+        btn.className = "book-tab" + (i === 0 ? " active" : "");
+        btn.textContent = book.title.replace(" (Excerpt)", "");
+        btn.onclick = () => {
+          document.querySelectorAll(".book-tab").forEach((t) => t.classList.remove("active"));
+          btn.classList.add("active");
+          loadBook(book);
+        };
+        tabs.appendChild(btn);
+      });
+
+      loadBook(sorted[0]);
+    }
+
+    function loadBook(book) {
+      if (sessionState.activeBookId && sessionState.bookOpenedAt) {
+        sessionState.readingEvents.push({
+          type: "dwell_end",
+          bookId: sessionState.activeBookId,
+          dwellMs: Math.round(performance.now() - sessionState.bookOpenedAt)
+        });
+      }
+      sessionState.activeBookId = book.id;
+      sessionState.bookOpenedAt = performance.now();
+      sessionState.readingEvents.push({ type: "book_opened", bookId: book.id, at: new Date().toISOString() });
+      persistSession();
+
+      document.getElementById("bookTitle").textContent = book.title;
+      document.getElementById("bookAuthor").textContent = book.author;
+      document.getElementById("glossBox").classList.remove("active");
+
+      const body = document.getElementById("readerBody");
+      body.innerHTML = book.paragraphs.map((p) => {
+        const tokens = p.split(/(\s+)/).map((tok) => {
+          if (/^\s+$/.test(tok)) return tok;
+          return `<span class="word-token" onclick="lookupWord('${tok.replace(/'/g, "\\'")}')">${tok}</span>`;
+        }).join("");
+        return `<p>${tokens}</p>`;
+      }).join("");
+    }
+
+    async function lookupWord(rawToken) {
+      const clean = rawToken.toLowerCase().replace(/[^a-z]/g, "");
+      if (!clean) return;
+
+      sessionState.readingEvents.push({
+        type: "word_lookup",
+        word: clean,
+        bookId: sessionState.activeBookId,
+        atMs: Math.round(performance.now())
+      });
+      persistSession();
+
+      const glossBox = document.getElementById("glossBox");
+      document.getElementById("glossWord").textContent = clean;
+      document.getElementById("glossDef").textContent =
+        OFFLINE_GLOSSARY[clean] || "Offline dictionary preview — connect /functions/api/lookup.js for full contextual & Amharic glosses.";
+      glossBox.classList.add("active");
+    }
+
+    function adjustFontSize(delta) {
+      currentFontRem = Math.min(1.65, Math.max(0.95, Number((currentFontRem + delta).toFixed(2))));
+      document.documentElement.style.setProperty("--reader-size", currentFontRem + "rem");
+    }
+
+    /* =========================================================================
+       5. NAVIGATION & SENSOR HOOKS
+       ========================================================================= */
+    function goToStage(num) {
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+      document.getElementById(`stage-${num}`).classList.add("active");
+      document.getElementById(`pill-${num}`).classList.add("active");
+
+      if (num === 2) initMazeProbe();
+      if (num === 3) initReader();
+    }
+
+    function toggleTelemetryView() {
+      const panel = document.getElementById("telemetryPanel");
+      panel.classList.toggle("active");
+      if (panel.classList.contains("active")) {
+        panel.textContent = JSON.stringify(sessionState, null, 2);
+      }
+    }
+
+    function toggleSensorStub(sensor) {
+      sessionState.sensors[sensor] = !sessionState.sensors[sensor];
+      const label = sessionState.sensors[sensor] ? "Armed (Ready)" : "Standby";
+      document.getElementById(sensor === "webgazer" ? "wgStatus" : "voskStatus").textContent = label;
+      persistSession();
+    }
+
+    // Boot
+    initDB();
+    renderIntake();
+  </script>
+</body>
+</html>
+
   </main>
 
   <!-- [SCRIPT WILL GO HERE] -->
