@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteraNovum — Student Reader &amp; Pilot Sandbox</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --text-main: #1c242b;
+      --text-muted: #52606d;
+      --accent: #1b4965;
+      --accent-hover: #13354a;
+      --highlight: #d97706;
+      --border: #e4e7eb;
+      --radius: 8px;
+      --max-w: 820px;
+      --reader-size: 1.18rem;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.65;
+      padding-bottom: 4rem;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav-bar {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-family: Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .brand span { color: var(--highlight); }
+
+    .step-pills {
+      display: flex;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Main Container */
+    main {
+      max-width: var(--max-w);
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+    }
+
+    .panel.active { display: block; }
+
+    h1, h2 {
+      font-family: Georgia, serif;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.75rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      padding: 0.7rem 1.35rem;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    /* Stage 1: Interests & Motivation */
+    .interest-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 2rem;
+    }
+
+    .chip {
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chip.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .likert-item {
+      padding: 1rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .likert-q {
+      font-weight: 500;
+      font-size: 0.95rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .likert-scale {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .likert-scale label {
+      flex: 1;
+      min-width: 90px;
+      text-align: center;
+      padding: 0.45rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      background: var(--bg);
+    }
+
+    .likert-scale input { display: none; }
+    .likert-scale label:has(input:checked) {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Stage 2: Maze & Baseline */
+    .timer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .maze-text {
+      font-family: Georgia, serif;
+      font-size: 1.12rem;
+      line-height: 2.1;
+      margin-bottom: 1.75rem;
+    }
+
+    .maze-select {
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 0.2rem 0.45rem;
+      border: 1.5px solid var(--accent);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Stage 3: Reader */
+    .reader-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .book-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .book-tab {
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .book-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .reader-body {
+      font-family: Georgia, serif;
+      font-size: var(--reader-size);
+      line-height: 1.85;
+      color: #111827;
+    }
+
+    .reader-body p { margin-bottom: 1.25rem; }
+
+    .word-token {
+      cursor: pointer;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    .word-token:hover { background: #fef3c7; }
+
+    .gloss-box {
+      margin-top: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .gloss-box.active { display: block; }
+
+    /* Telemetry Inspector Drawer */
+    .telemetry-drawer {
+      max-width: var(--max-w);
+      margin: 1.5rem auto 0;
+      padding: 0 1.25rem;
+    }
+
+    .telemetry-panel {
+      display: none;
+      margin-top: 0.75rem;
+      background: #111827;
+      color: #e5e7eb;
+      padding: 1rem;
+      border-radius: var(--radius);
+      font-family: monospace;
+      font-size: 0.8rem;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    .telemetry-panel.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-bar">
+      <a href="index.html" class="brand">Litera<span>Novum</span></a>
+      <div class="step-pills">
+        <span id="pill-1" class="pill active">1. Profile</span>
+        <span id="pill-2" class="pill">2. Warm-Up</span>
+        <span id="pill-3" class="pill">3. Library</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- STAGE 1: NON-PUNITIVE INTAKE -->
+    <section id="stage-1" class="panel active">
+      <h1>Welcome to Your Reading Space</h1>
+      <p class="subtitle">Pick a few topics you enjoy so we can stock your shelf. There are no grades or timers here.</p>
+
+      <h3 style="font-size:1rem; margin-bottom:0.75rem;">1. Choose at least 2 topics you like:</h3>
+      <div class="interest-grid" id="interestGrid">
+        <div class="chip" data-topic="Adventure">Adventure &amp; Survival</div>
+        <div class="chip" data-topic="Science">Science &amp; Nature</div>
+        <div class="chip" data-topic="Mystery">Mystery &amp; Detectives</div>
+        <div class="chip" data-topic="Biography">Real-Life Heroes</div>
+        <div class="chip" data-topic="Sports">Sports &amp; Endurance</div>
+        <div class="chip" data-topic="History">World History</div>
+      </div>
+
+      <h3 style="font-size:1rem; margin-bottom:0.5rem;">2. Quick reading check-in:</h3>
+      <div id="motivationContainer"></div>
+
+      <div style="margin-top:1.75rem; display:flex; justify-content:flex-end;">
+        <button id="btnStartStage2" class="btn" disabled onclick="goToStage(2)">Continue to Short Warm-Up &rarr;</button>
+      </div>
+    </section>
+
+    <!-- [PART 2 WILL GO HERE] -->
+
+    <!-- [PART 3 WILL GO HERE] -->
+  </main>
+
+  <!-- [SCRIPT WILL GO HERE] -->
+</body>
+</html>
