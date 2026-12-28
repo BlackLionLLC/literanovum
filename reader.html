@@ -343,6 +343,35 @@
     </section>
 
     <!-- [PART 2 WILL GO HERE] -->
+    <!-- STAGE 2: SILENT MAZE ROUTING & ADAPTIVE BASELINE -->
+    <section id="stage-2" class="panel">
+      <div id="routingPhase">
+        <h2>Short Reading Warm-Up</h2>
+        <p class="subtitle">Choose the word that best fits each blank as you read. Take a steady, comfortable pace.</p>
+
+        <div class="timer-bar">
+          <span>Warm-Up Passage</span>
+          <span id="mazeTimer">Time Remaining: 02:00</span>
+        </div>
+
+        <div id="mazeContainer" class="maze-text"></div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button id="btnSubmitMaze" class="btn" onclick="completeRoutingProbe()">Continue &rarr;</button>
+        </div>
+      </div>
+
+      <div id="baselinePhase" style="display:none;">
+        <h2 id="baselineTitle">Quick Follow-Up Check</h2>
+        <p id="baselineSubtitle" class="subtitle">Complete this short section to unlock your reading shelf.</p>
+
+        <div id="baselineContainer"></div>
+
+        <div style="margin-top:1.75rem; display:flex; justify-content:flex-end;">
+          <button id="btnFinishBaseline" class="btn" onclick="completeBaseline()">Open My Reading Shelf &rarr;</button>
+        </div>
+      </div>
+    </section>
 
     <!-- [PART 3 WILL GO HERE] -->
   </main>
