@@ -760,10 +760,40 @@
       persistSession();
 
       const glossBox = document.getElementById("glossBox");
-      document.getElementById("glossWord").textContent = clean;
-      document.getElementById("glossDef").textContent =
-        OFFLINE_GLOSSARY[clean] || "Offline dictionary preview — connect /functions/api/lookup.js for full contextual & Amharic glosses.";
+      const glossWord = document.getElementById("glossWord");
+      const glossDef = document.getElementById("glossDef");
+
+      glossWord.textContent = clean;
       glossBox.classList.add("active");
+
+      if (OFFLINE_GLOSSARY[clean]) {
+        glossDef.textContent = OFFLINE_GLOSSARY[clean];
+        return;
+      }
+
+      if (!navigator.onLine) {
+        glossDef.textContent = "Saved offline — full contextual & Amharic gloss syncs when connected.";
+        return;
+      }
+
+      glossDef.textContent = "Looking up meaning...";
+      try {
+        const res = await fetch("/api/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            word: clean,
+            sentence: document.getElementById("bookTitle").textContent
+          })
+        });
+        if (!res.ok) throw new Error("Lookup error");
+        const data = await res.json();
+        glossDef.textContent = data.amharic
+          ? `${data.definition} (አማርኛ: ${data.amharic})`
+          : data.definition;
+      } catch {
+        glossDef.textContent = "Offline mode — word logged for later review.";
+      }
     }
 
     function adjustFontSize(delta) {
@@ -803,11 +833,5 @@
     initDB();
     renderIntake();
   </script>
-</body>
-</html>
-
-  </main>
-
-  <!-- [SCRIPT WILL GO HERE] -->
 </body>
 </html>
