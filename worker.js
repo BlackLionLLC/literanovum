@@ -21,9 +21,8 @@ Reply strictly in valid JSON with two keys:
 - "definition": a clear, student-friendly 1-sentence definition in simple English.
 - "amharic": the natural Amharic translation/gloss for this context.`;
 
-        const host = "googleapis.com";
-        const path = "/v1beta/models/gemini-2.5-flash:generateContent";
-        const endpoint = `https://${host}${path}?key=${env.GEMINI_API_KEY}`;
+        const apiHost = ["generativelanguage", "googleapis", "com"].join(".");
+        const endpoint = `https://${apiHost}/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`;
 
         const geminiRes = await fetch(endpoint, {
           method: "POST",
