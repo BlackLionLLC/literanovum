@@ -851,7 +851,152 @@
       document.getElementById(sensor === "webgazer" ? "wgStatus" : "voskStatus").textContent = label;
       persistSession();
     }
+    /* =========================================================================
+       6. PERIODIC PASSAGE-SCOPED WEBGAZER CHECK-IN (NORMALIZED TELEMETRY)
+       ========================================================================= */
+    const GAZE_CHECK_PASSAGE = {
+      id: "gaze_probe_01",
+      wordCount: 62,
+      title: "Fluency Check-In: The High Plateau",
+      author: "1-Minute Silent Reading Probe (Camera active only for this passage)",
+      paragraphs: [
+        "High above the rift valley, morning mist rolls across the terraced fields before the sun warms the stone paths. Farmers guide their oxen along the narrow ridges while water from seasonal streams fills the lower irrigation channels.",
+        "By midday, the air turns crisp and clear, revealing distant mountain peaks that have shaped trade routes and highland communities for centuries."
+      ]
+    };
 
+    let gazeSampleInterval = null;
+    let lastGazePoint = null;
+    let gazeCheckStartedAt = 0;
+
+    async function startTimedGazeCheckIn() {
+      loadBook(GAZE_CHECK_PASSAGE);
+      const body = document.getElementById("readerBody");
+      const finishBar = document.createElement("div");
+      finishBar.id = "gazeFinishBar";
+      finishBar.style.cssText = "margin-top:1.5rem; padding:1rem; background:#f0f9ff; border:1px solid #bae6fd; border-radius:6px; display:flex; justify-content:space-between; align-items:center; gap:1rem;";
+      finishBar.innerHTML = `
+        <span id="gazePromptText" style="font-size:0.9rem; color:#1b4965; font-weight:600;">Initializing brief gaze check-in...</span>
+        <button class="btn" onclick="finishTimedGazeCheckIn()">I Finished Reading &rarr;</button>
+      `;
+      body.appendChild(finishBar);
+
+      try {
+        if (!window.webgazer) {
+          const wgHost = ["webgazer", "cs", "brown", "edu"].join(".");
+          await loadExternalScript(`https://${wgHost}/webgazer.js`);
+        }
+        window.webgazer.showVideoPreview(false).showPredictionPoints(false);
+        await window.webgazer
+          .setGazeListener((data) => {
+            if (data) lastGazePoint = { x: Math.round(data.x), y: Math.round(data.y) };
+          })
+          .begin();
+
+        document.getElementById("gazePromptText").textContent = "Camera active for this short passage only. Read at your normal pace.";
+        gazeCheckStartedAt = performance.now();
+
+        const probeRecord = {
+          probeId: GAZE_CHECK_PASSAGE.id,
+          wordCount: GAZE_CHECK_PASSAGE.wordCount,
+          startedAt: new Date().toISOString(),
+          durationSec: 0,
+          samples: 0,
+          onTextSamples: 0,
+          forwardSweeps: 0,
+          regressions: 0,
+          lineReturns: 0
+        };
+        let prevPoint = null;
+
+        gazeSampleInterval = setInterval(() => {
+          if (!lastGazePoint) return;
+          const rect = body.getBoundingClientRect();
+          probeRecord.samples++;
+
+          const insideText =
+            lastGazePoint.x >= rect.left - 30 &&
+            lastGazePoint.x <= rect.right + 30 &&
+            lastGazePoint.y >= rect.top - 30 &&
+            lastGazePoint.y <= rect.bottom + 30;
+
+          if (insideText) probeRecord.onTextSamples++;
+
+          if (prevPoint) {
+            const dx = lastGazePoint.x - prevPoint.x;
+            const dy = lastGazePoint.y - prevPoint.y;
+
+            if (dx > 12 && Math.abs(dy) < 25) {
+              probeRecord.forwardSweeps++;
+            } else if (dx < -15 && dx > -220 && Math.abs(dy) < 20) {
+              probeRecord.regressions++;
+            } else if (dx <= -220 && dy > 8) {
+              probeRecord.lineReturns++;
+            }
+          }
+          prevPoint = { ...lastGazePoint };
+        }, 200);
+
+        window._activeGazeProbe = probeRecord;
+      } catch (err) {
+        document.getElementById("gazePromptText").textContent = "Camera unavailable — timing silent reading pace only.";
+        gazeCheckStartedAt = performance.now();
+        window._activeGazeProbe = {
+          probeId: GAZE_CHECK_PASSAGE.id,
+          wordCount: GAZE_CHECK_PASSAGE.wordCount,
+          cameraFallback: true
+        };
+      }
+    }
+
+    async function finishTimedGazeCheckIn() {
+      clearInterval(gazeSampleInterval);
+
+      if (window.webgazer) {
+        try { window.webgazer.end(); } catch {}
+      }
+
+      const completed = window._activeGazeProbe;
+      window._activeGazeProbe = null;
+
+      if (completed) {
+        completed.durationSec = Number(((performance.now() - gazeCheckStartedAt) / 1000).toFixed(1));
+        sessionState.gazeCheckIns = sessionState.gazeCheckIns || [];
+        sessionState.gazeCheckIns.push(completed);
+        persistSession();
+
+        if (navigator.onLine) {
+          try {
+            const res = await fetch("/api/telemetry", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: sessionState.sessionId,
+                motivationIndex: sessionState.motivationIndex,
+                gazeProbe: completed
+              })
+            });
+            if (res.ok) {
+              const scored = await res.json();
+              completed.serverInterpretation = scored;
+              persistSession();
+            }
+          } catch {}
+        }
+      }
+
+      initReader();
+    }
+
+    function loadExternalScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
     // Boot
     initDB();
     renderIntake();
