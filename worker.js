@@ -21,20 +21,22 @@ Reply strictly in valid JSON with two keys:
 - "definition": a clear, student-friendly 1-sentence definition in simple English.
 - "amharic": the natural Amharic translation/gloss for this context.`;
 
-        const geminiRes = await fetch(
-          `https://googleapis.com{env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          }
-        );
+        const host = "googleapis.com";
+        const path = "/v1beta/models/gemini-2.5-flash:generateContent";
+        const endpoint = `https://${host}${path}?key=${env.GEMINI_API_KEY}`;
+
+        const geminiRes = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
 
         if (!geminiRes.ok) {
-          throw new Error("Upstream Gemini request failed");
+          const errDetail = await geminiRes.text();
+          return Response.json({ error: "Gemini API error", detail: errDetail }, { status: 502 });
         }
 
         const data = await geminiRes.json();
@@ -47,7 +49,7 @@ Reply strictly in valid JSON with two keys:
           amharic: parsed.amharic || ""
         });
       } catch (err) {
-        return Response.json({ error: "Lookup failed" }, { status: 502 });
+        return Response.json({ error: "Lookup failed", message: err.message }, { status: 502 });
       }
     }
 
