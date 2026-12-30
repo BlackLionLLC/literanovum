@@ -952,9 +952,15 @@
     async function finishTimedGazeCheckIn() {
       clearInterval(gazeSampleInterval);
 
-      if (window.webgazer) {
-        try { window.webgazer.end(); } catch {}
-      }
+      // 1. Explicitly stop all webcam MediaStream tracks so the red camera dot turns off immediately
+      try {
+        const videoEl = document.getElementById("webgazerVideoFeed");
+        if (videoEl && videoEl.srcObject) {
+          videoEl.srcObject.getTracks().forEach((track) => track.stop());
+          videoEl.srcObject = null;
+        }
+        if (window.webgazer) window.webgazer.end();
+      } catch {}
 
       const completed = window._activeGazeProbe;
       window._activeGazeProbe = null;
@@ -964,28 +970,29 @@
         sessionState.gazeCheckIns = sessionState.gazeCheckIns || [];
         sessionState.gazeCheckIns.push(completed);
         persistSession();
-
-        if (navigator.onLine) {
-          try {
-            const res = await fetch("/api/telemetry", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                sessionId: sessionState.sessionId,
-                motivationIndex: sessionState.motivationIndex,
-                gazeProbe: completed
-              })
-            });
-            if (res.ok) {
-              const scored = await res.json();
-              completed.serverInterpretation = scored;
-              persistSession();
-            }
-          } catch {}
-        }
       }
 
+      // 2. Immediately return to the student's book shelf without waiting on the network
       initReader();
+
+      // 3. Score the normalized gaze ratios in the background when online
+      if (completed && navigator.onLine) {
+        try {
+          const res = await fetch("/api/telemetry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: sessionState.sessionId,
+              motivationIndex: sessionState.motivationIndex,
+              gazeProbe: completed
+            })
+          });
+          if (res.ok) {
+            completed.serverInterpretation = await res.json();
+            persistSession();
+          }
+        } catch {}
+      }
     }
 
     function loadExternalScript(src) {
@@ -997,6 +1004,7 @@
         document.head.appendChild(s);
       });
     }
+
     // Boot
     initDB();
     renderIntake();
