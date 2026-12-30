@@ -367,14 +367,13 @@
       </div>
     </section>
 
-    <!-- STAGE 3: DISTRACTION-FREE READER -->
     <section id="stage-3" class="panel">
-      <div class="reader-toolbar">
-        <div class="book-tabs" id="bookTabs"></div>
-        <div style="display:flex; gap:0.4rem; align-items:center;">
-          <button class="book-tab" onclick="adjustFontSize(-0.1)" title="Decrease text size">A&minus;</button>
-          <button class="book-tab" onclick="adjustFontSize(0.1)" title="Increase text size">A+</button>
+      <div id="milestoneBanner" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:1rem 1.25rem; margin-bottom:1.5rem; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <strong id="milestoneTitle" style="color:#92400e; display:block; font-size:0.95rem;">Milestone Check-In Ready</strong>
+          <span id="milestoneDesc" style="color:#78350f; font-size:0.86rem;">Complete a quick 1-minute reading check-in before starting your next chapter.</span>
         </div>
+        <button class="btn" style="background:var(--highlight);" onclick="startTimedGazeCheckIn()">Start 1-Min Check-In &rarr;</button>
       </div>
 
       <h2 id="bookTitle" style="margin-bottom:0.25rem;"></h2>
