@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteraNovum — Pilot &amp; Educator Overview</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --text-main: #1c242b;
+      --text-muted: #52606d;
+      --accent: #1b4965;
+      --accent-hover: #13354a;
+      --highlight: #d97706;
+      --success: #15803d;
+      --border: #e4e7eb;
+      --radius: 8px;
+      --max-w: 1020px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 4rem;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav-bar {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-family: Georgia, serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .brand span { color: var(--highlight); }
+
+    .nav-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-right: 0.5rem;
+    }
+
+    .nav-link:hover { color: var(--accent); }
+
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    .btn-outline:hover { background: rgba(27, 73, 101, 0.06); }
+
+    main {
+      max-width: var(--max-w);
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+      font-family: Georgia, serif;
+      font-size: 1.85rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .mode-badge {
+      display: inline-block;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: var(--accent);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 2rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .kpi-value {
+      font-family: Georgia, serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    /* Sections & Tables */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.15rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .panel-header h2 {
+      font-family: Georgia, serif;
+      font-size: 1.25rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 2px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .tag-green {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: var(--success);
+    }
+
+    .tag-amber {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #b45309;
+    }
+
+    .empty-note {
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-bar">
+      <a href="index.html" class="brand">Litera<span>Novum</span> &middot; Pilot Overview</a>
+      <div class="nav-actions">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="reader.html" class="nav-link">Open Reader</a>
+        <button id="btnToggleDemo" class="btn btn-outline" onclick="toggleDataSource()">Preview Sample Cohort (24 Students)</button>
+        <button class="btn" onclick="exportSummaryCSV()">Export CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <div>
+        <h1>Classroom Literacy &amp; Engagement Telemetry</h1>
+        <p class="subtitle">Non-punitive progress overview derived from passive reading sessions and Day-1 intake baselines.</p>
+      </div>
+      <span id="dataSourceBadge" class="mode-badge">Source: Local Device Telemetry (IndexedDB)</span>
+    </div>
+
+    <!-- TOP KPI SUMMARY -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Sessions Logged</div>
+        <div id="kpiSessions" class="kpi-value">0</div>
+        <div id="kpiSessionsSub" class="kpi-sub">Recorded on this tablet</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg. Motivation Index</div>
+        <div id="kpiMotivation" class="kpi-value">&mdash;</div>
+        <div class="kpi-sub">Scale: 1.0 &ndash; 5.0 (intake baseline)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Word Lookups / Session</div>
+        <div id="kpiLookups" class="kpi-value">0.0</div>
+        <div class="kpi-sub">Lexical friction indicator</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Engagement Trajectory</div>
+        <div id="kpiTrajectory" class="kpi-value">Steady</div>
+        <div id="kpiTrajectorySub" class="kpi-sub">Attendance &amp; interest aligned</div>
+      </div>
+    </div>
+
+    <!-- COHORT / SESSION BREAKDOWN TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Session &amp; Baseline Log</h2>
+        <span style="font-size:0.82rem; color:var(--text-muted);">Routing tracks are used strictly for diagnostic calibration—never student labeling.</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Session / Student ID</th>
+              <th>Selected Interests</th>
+              <th>Motivation</th>
+              <th>Intake Calibration Track</th>
+              <th>Word Lookups</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="sessionTableBody">
+            <tr><td colspan="6" class="empty-note">Loading local telemetry...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INTEREST DISTRIBUTION -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Self-Selected Reading Demand by Genre</h2>
+        <span style="font-size:0.82rem; color:var(--text-muted);">Guides offline library stocking for the next tablet sync</span>
+      </div>
+      <div id="genreSummary" style="display:flex; flex-wrap:wrap; gap:0.75rem;"></div>
+    </div>
+  </main>
+  <script>
+    const DB_NAME = "LiteraNovumTelemetry";
+    const DB_VERSION = 1;
+
+    let localSessions = [];
+    let showingDemoCohort = false;
+
+    const SAMPLE_COHORT = [
+      {
+        sessionId: "ET-101 (Abebe M.)",
+        interests: ["Adventure", "Science"],
+        motivationIndex: 4.4,
+        routingProbe: { assignedTrack: "Upper-Tier Accuplacer Diagnostic" },
+        readingEvents: [{ type: "word_lookup" }, { type: "word_lookup" }]
+      },
+      {
+        sessionId: "ET-102 (Selamawit T.)",
+        interests: ["Biography", "History"],
+        motivationIndex: 4.8,
+        routingProbe: { assignedTrack: "Upper-Tier Accuplacer Diagnostic" },
+        readingEvents: [{ type: "word_lookup" }]
+      },
+      {
+        sessionId: "ET-103 (Dawit K.)",
+        interests: ["Sports", "Adventure"],
+        motivationIndex: 3.6,
+        routingProbe: { assignedTrack: "Foundational Maze Battery" },
+        readingEvents: [
+          { type: "word_lookup" },
+          { type: "word_lookup" },
+          { type: "word_lookup" },
+          { type: "word_lookup" }
+        ]
+      },
+      {
+        sessionId: "ET-104 (Hanna G.)",
+        interests: ["Mystery", "Science"],
+        motivationIndex: 4.2,
+        routingProbe: { assignedTrack: "Upper-Tier Accuplacer Diagnostic" },
+        readingEvents: [{ type: "word_lookup" }, { type: "word_lookup" }]
+      },
+      {
+        sessionId: "ET-105 (Yohannes B.)",
+        interests: ["History", "Adventure"],
+        motivationIndex: 3.2,
+        routingProbe: { assignedTrack: "Foundational Maze Battery" },
+        readingEvents: [
+          { type: "word_lookup" },
+          { type: "word_lookup" },
+          { type: "word_lookup" },
+          { type: "word_lookup" },
+          { type: "word_lookup" }
+        ]
+      },
+      {
+        sessionId: "ET-106 (Meron A.)",
+        interests: ["Biography", "Mystery"],
+        motivationIndex: 4.6,
+        routingProbe: { assignedTrack: "Upper-Tier Accuplacer Diagnostic" },
+        readingEvents: [{ type: "word_lookup" }]
+      }
+    ];
+
+    function loadLocalSessions() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("sessions")) {
+            db.createObjectStore("sessions", { keyPath: "sessionId" });
+          }
+        };
+        req.onsuccess = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("sessions")) {
+            resolve([]);
+            return;
+          }
+          const tx = db.transaction("sessions", "readonly");
+          const getAll = tx.objectStore("sessions").getAll();
+          getAll.onsuccess = () => resolve(getAll.result || []);
+          getAll.onerror = () => resolve([]);
+        };
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function getActiveRecords() {
+      return showingDemoCohort ? SAMPLE_COHORT : localSessions;
+    }
+
+    function renderDashboard() {
+      const records = getActiveRecords();
+
+      // Update source badge and toggle button
+      const badge = document.getElementById("dataSourceBadge");
+      const toggleBtn = document.getElementById("btnToggleDemo");
+      if (showingDemoCohort) {
+        badge.textContent = "Source: Sample Pilot Cohort Preview (Simulated)";
+        toggleBtn.textContent = `Show Local Device Sessions (${localSessions.length})`;
+      } else {
+        badge.textContent = "Source: Local Device Telemetry (IndexedDB)";
+        toggleBtn.textContent = "Preview Sample Cohort";
+      }
+
+      // Compute KPIs
+      document.getElementById("kpiSessions").textContent = records.length;
+      document.getElementById("kpiSessionsSub").textContent = showingDemoCohort
+        ? "Simulated pilot section"
+        : "Recorded on this browser/tablet";
+
+      const validMot = records
+        .map((r) => Number(r.motivationIndex))
+        .filter((n) => !Number.isNaN(n) && n > 0);
+
+      const avgMot = validMot.length
+        ? (validMot.reduce((a, b) => a + b, 0) / validMot.length).toFixed(2)
+        : "—";
+      document.getElementById("kpiMotivation").textContent = avgMot;
+
+      const totalLookups = records.reduce((sum, r) => {
+        const count = (r.readingEvents || []).filter((ev) => ev.type === "word_lookup").length;
+        return sum + count;
+      }, 0);
+
+      const avgLookups = records.length ? (totalLookups / records.length).toFixed(1) : "0.0";
+      document.getElementById("kpiLookups").textContent = avgLookups;
+
+      const trajEl = document.getElementById("kpiTrajectory");
+      const trajSub = document.getElementById("kpiTrajectorySub");
+      if (!records.length) {
+        trajEl.textContent = "Awaiting Data";
+        trajSub.textContent = "Complete a session in reader.html";
+      } else if (Number(avgMot) >= 4.0) {
+        trajEl.textContent = "High Velocity";
+        trajSub.textContent = "Strong intrinsic motivation & active reading";
+      } else {
+        trajEl.textContent = "Steady";
+        trajSub.textContent = "Consistent lexical scaffolding active";
+      }
+
+      // Render Table
+      const tbody = document.getElementById("sessionTableBody");
+      if (!records.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-note">No local sessions recorded yet. Open <a href="reader.html">reader.html</a> to run a reading session, or click <strong>Preview Sample Cohort</strong> above.</td></tr>`;
+      } else {
+        tbody.innerHTML = records.map((r) => {
+          const interests = (r.interests && r.interests.length)
+            ? r.interests.map((i) => `<span class="tag">${i}</span>`).join(" ")
+            : `<span style="color:var(--text-muted);">—</span>`;
+
+          const mot = r.motivationIndex ? `${Number(r.motivationIndex).toFixed(1)} / 5.0` : "Pending";
+          const track = (r.routingProbe && r.routingProbe.assignedTrack)
+            ? r.routingProbe.assignedTrack
+            : "Not calibrated yet";
+
+          const lookups = (r.readingEvents || []).filter((ev) => ev.type === "word_lookup").length;
+          const statusTag = r.routingProbe && r.routingProbe.assignedTrack
+            ? `<span class="tag tag-green">Active Reader</span>`
+            : `<span class="tag tag-amber">In Intake</span>`;
+
+          return `
+            <tr>
+              <td><strong>${r.sessionId}</strong></td>
+              <td>${interests}</td>
+              <td>${mot}</td>
+              <td>${track}</td>
+              <td>${lookups}</td>
+              <td>${statusTag}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // Render Genre Demand
+      const genreCounts = {};
+      records.forEach((r) => {
+        (r.interests || []).forEach((topic) => {
+          genreCounts[topic] = (genreCounts[topic] || 0) + 1;
+        });
+      });
+
+      const genreBox = document.getElementById("genreSummary");
+      const entries = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        genreBox.innerHTML = `<span style="color:var(--text-muted); font-size:0.9rem;">No topic selections logged yet.</span>`;
+      } else {
+        genreBox.innerHTML = entries.map(([topic, count]) => `
+          <div class="tag" style="padding:0.45rem 0.85rem; font-size:0.88rem;">
+            <strong>${topic}</strong>: ${count} ${count === 1 ? "reader" : "readers"}
+          </div>
+        `).join("");
+      }
+    }
+
+    function toggleDataSource() {
+      showingDemoCohort = !showingDemoCohort;
+      renderDashboard();
+    }
+
+    function exportSummaryCSV() {
+      const records = getActiveRecords();
+      if (!records.length) {
+        alert("No session records available to export yet.");
+        return;
+      }
+
+      const headers = ["Session_ID", "Interests", "Motivation_Index", "Calibration_Track", "Word_Lookups"];
+      const rows = records.map((r) => {
+        const interests = `"${(r.interests || []).join("; ")}"`;
+        const mot = r.motivationIndex || "";
+        const track = `"${(r.routingProbe && r.routingProbe.assignedTrack) || "Pending"}"`;
+        const lookups = (r.readingEvents || []).filter((ev) => ev.type === "word_lookup").length;
+        return [r.sessionId, interests, mot, track, lookups].join(",");
+      });
+
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `literanovum_telemetry_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Boot
+    (async function init() {
+      localSessions = await loadLocalSessions();
+      renderDashboard();
+    })();
+  </script>
+</body>
+</html>
