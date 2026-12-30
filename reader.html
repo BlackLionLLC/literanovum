@@ -684,12 +684,44 @@
 
     let currentFontRem = 1.18;
 
+    const MILESTONE_DAYS = 21; // Reassess every 3 weeks across the reading year
+
+    function evaluateGazeMilestone() {
+      const banner = document.getElementById("milestoneBanner");
+      if (!banner) return;
+
+      const history = sessionState.gazeCheckIns || [];
+      let isDue = false;
+      let label = "";
+
+      if (history.length === 0) {
+        isDue = true;
+        label = "Initial Reading Fluency Check-In (1 Minute)";
+      } else {
+        const lastCheck = history[history.length - 1];
+        const daysSince = (Date.now() - new Date(lastCheck.startedAt).getTime()) / (1000 * 60 * 60 * 24);
+        if (daysSince >= MILESTONE_DAYS) {
+          isDue = true;
+          label = `Checkpoint #${history.length + 1}: Periodic Fluency Check-In (1 Minute)`;
+        }
+      }
+
+      if (isDue) {
+        document.getElementById("milestoneTitle").textContent = label;
+        banner.style.display = "flex";
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
     function initReader() {
+      evaluateGazeMilestone();
       const sorted = [...SAMPLE_LIBRARY].sort((a, b) => {
         const aMatch = sessionState.interests.includes(a.topic) ? -1 : 1;
         const bMatch = sessionState.interests.includes(b.topic) ? -1 : 1;
         return aMatch - bMatch;
       });
+
 
       const tabs = document.getElementById("bookTabs");
       tabs.innerHTML = "";
