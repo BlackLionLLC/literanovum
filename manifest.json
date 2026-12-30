@@ -1,0 +1,9 @@
+{
+  "name": "LiteraNovum Reading Engine",
+  "short_name": "LiteraNovum",
+  "start_url": "/reader.html",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#1b4965",
+  "description": "Offline-first, non-punitive literacy engine and reading telemetry lab."
+}
