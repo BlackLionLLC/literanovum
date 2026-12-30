@@ -949,8 +949,101 @@
       }
     }
 
+    async function startTimedGazeCheckIn() {
+      loadBook(GAZE_CHECK_PASSAGE);
+      const body = document.getElementById("readerBody");
+      const finishBar = document.createElement("div");
+      finishBar.id = "gazeFinishBar";
+      finishBar.style.cssText = "margin-top:1.5rem; padding:1rem; background:#f0f9ff; border:1px solid #bae6fd; border-radius:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;";
+      finishBar.innerHTML = `
+        <span id="gazePromptText" style="font-size:0.9rem; color:#1b4965; font-weight:600;">Initializing brief gaze check-in...</span>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button id="btnFinishGaze" class="btn" onclick="finishTimedGazeCheckIn()">I Finished Reading</button>
+          <button id="btnOpenLibrary" class="btn" style="display:none; background:#15803d;" onclick="returnToLibrary()">Open Library &rarr;</button>
+        </div>
+      `;
+      body.appendChild(finishBar);
+
+      try {
+        if (!window.webgazer) {
+          const wgHost = ["webgazer", "cs", "brown", "edu"].join(".");
+          await loadExternalScript(`https://${wgHost}/webgazer.js`);
+        }
+        window.webgazer.showVideoPreview(false).showPredictionPoints(false);
+        await window.webgazer
+          .setGazeListener((data) => {
+            if (data) lastGazePoint = { x: Math.round(data.x), y: Math.round(data.y) };
+          })
+          .begin();
+
+        document.getElementById("gazePromptText").textContent = "Camera active for this short passage only. Read at your normal pace.";
+        gazeCheckStartedAt = performance.now();
+
+        const probeRecord = {
+          probeId: GAZE_CHECK_PASSAGE.id,
+          wordCount: GAZE_CHECK_PASSAGE.wordCount,
+          startedAt: new Date().toISOString(),
+          durationSec: 0,
+          samples: 0,
+          onTextSamples: 0,
+          forwardSweeps: 0,
+          regressions: 0,
+          lineReturns: 0
+        };
+        let prevPoint = null;
+
+        gazeSampleInterval = setInterval(() => {
+          if (!lastGazePoint) return;
+          const rect = body.getBoundingClientRect();
+          probeRecord.samples++;
+
+          const insideText =
+            lastGazePoint.x >= rect.left - 30 &&
+            lastGazePoint.x <= rect.right + 30 &&
+            lastGazePoint.y >= rect.top - 30 &&
+            lastGazePoint.y <= rect.bottom + 30;
+
+          if (insideText) probeRecord.onTextSamples++;
+
+          if (prevPoint) {
+            const dx = lastGazePoint.x - prevPoint.x;
+            const dy = lastGazePoint.y - prevPoint.y;
+
+            if (dx > 12 && Math.abs(dy) < 25) {
+              probeRecord.forwardSweeps++;
+            } else if (dx < -15 && dx > -220 && Math.abs(dy) < 20) {
+              probeRecord.regressions++;
+            } else if (dx <= -220 && dy > 8) {
+              probeRecord.lineReturns++;
+            }
+          }
+          prevPoint = { ...lastGazePoint };
+        }, 200);
+
+        window._activeGazeProbe = probeRecord;
+      } catch (err) {
+        document.getElementById("gazePromptText").textContent = "Camera unavailable — timing silent reading pace only.";
+        gazeCheckStartedAt = performance.now();
+        window._activeGazeProbe = {
+          probeId: GAZE_CHECK_PASSAGE.id,
+          wordCount: GAZE_CHECK_PASSAGE.wordCount,
+          cameraFallback: true
+        };
+      }
+    }
+
     async function finishTimedGazeCheckIn() {
       clearInterval(gazeSampleInterval);
+
+      // 1. Explicitly stop all webcam MediaStream tracks so the red camera dot turns off immediately
+      try {
+        const videoEl = document.getElementById("webgazerVideoFeed");
+        if (videoEl && videoEl.srcObject) {
+          videoEl.srcObject.getTracks().forEach((track) => track.stop());
+          videoEl.srcObject = null;
+        }
+        if (window.webgazer) window.webgazer.end();
+      } catch {}
 
       const completed = window._activeGazeProbe;
       window._activeGazeProbe = null;
@@ -962,27 +1055,15 @@
         persistSession();
       }
 
-      // 1. Immediately switch the UI back to the student's book shelf first
-      const finishBar = document.getElementById("gazeFinishBar");
-      if (finishBar) finishBar.remove();
-      initReader();
-      if (typeof SAMPLE_LIBRARY !== "undefined" && SAMPLE_LIBRARY.length > 0) {
-        loadBook(SAMPLE_LIBRARY[0]);
-      }
+      // 2. Confirm camera is off and reveal the dedicated Open Library button
+      const promptEl = document.getElementById("gazePromptText");
+      const finishBtn = document.getElementById("btnFinishGaze");
+      const libraryBtn = document.getElementById("btnOpenLibrary");
+      if (promptEl) promptEl.textContent = "Check-in complete — camera is off.";
+      if (finishBtn) finishBtn.style.display = "none";
+      if (libraryBtn) libraryBtn.style.display = "inline-block";
 
-      // 2. Shut down webcam MediaStream tracks & WebGazer safely in the background
-      try {
-        const videoEl = document.getElementById("webgazerVideoFeed");
-        if (videoEl && videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach((track) => track.stop());
-          videoEl.srcObject = null;
-        }
-      } catch {}
-      try {
-        if (window.webgazer) window.webgazer.pause();
-      } catch {}
-
-      // 3. Score normalized gaze ratios on the server when online
+      // 3. Score normalized gaze ratios in the background when online
       if (completed && navigator.onLine) {
         try {
           const res = await fetch("/api/telemetry", {
@@ -1000,6 +1081,12 @@
           }
         } catch {}
       }
+    }
+
+    function returnToLibrary() {
+      const bar = document.getElementById("gazeFinishBar");
+      if (bar) bar.remove();
+      initReader();
     }
 
     function loadExternalScript(src) {
