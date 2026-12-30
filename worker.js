@@ -22,7 +22,7 @@ Reply strictly in valid JSON with two keys:
 - "amharic": the natural Amharic translation/gloss for this context.`;
 
         const apiHost = ["generativelanguage", "googleapis", "com"].join(".");
-        const endpoint = `https://${apiHost}/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+        const endpoint = `https://${apiHost}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`;
 
         const geminiRes = await fetch(endpoint, {
           method: "POST",
