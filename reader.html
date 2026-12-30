@@ -952,16 +952,6 @@
     async function finishTimedGazeCheckIn() {
       clearInterval(gazeSampleInterval);
 
-      // 1. Explicitly stop all webcam MediaStream tracks so the red camera dot turns off immediately
-      try {
-        const videoEl = document.getElementById("webgazerVideoFeed");
-        if (videoEl && videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach((track) => track.stop());
-          videoEl.srcObject = null;
-        }
-        if (window.webgazer) window.webgazer.end();
-      } catch {}
-
       const completed = window._activeGazeProbe;
       window._activeGazeProbe = null;
 
@@ -972,10 +962,27 @@
         persistSession();
       }
 
-      // 2. Immediately return to the student's book shelf without waiting on the network
+      // 1. Immediately switch the UI back to the student's book shelf first
+      const finishBar = document.getElementById("gazeFinishBar");
+      if (finishBar) finishBar.remove();
       initReader();
+      if (typeof SAMPLE_LIBRARY !== "undefined" && SAMPLE_LIBRARY.length > 0) {
+        loadBook(SAMPLE_LIBRARY[0]);
+      }
 
-      // 3. Score the normalized gaze ratios in the background when online
+      // 2. Shut down webcam MediaStream tracks & WebGazer safely in the background
+      try {
+        const videoEl = document.getElementById("webgazerVideoFeed");
+        if (videoEl && videoEl.srcObject) {
+          videoEl.srcObject.getTracks().forEach((track) => track.stop());
+          videoEl.srcObject = null;
+        }
+      } catch {}
+      try {
+        if (window.webgazer) window.webgazer.pause();
+      } catch {}
+
+      // 3. Score normalized gaze ratios on the server when online
       if (completed && navigator.onLine) {
         try {
           const res = await fetch("/api/telemetry", {
