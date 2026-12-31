@@ -469,11 +469,10 @@
         trajEl.textContent = "Steady";
         trajSub.textContent = "Consistent lexical scaffolding active";
       }
-
       // Render Table
       const tbody = document.getElementById("sessionTableBody");
       if (!records.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-note">No local sessions recorded yet. Open <a href="reader.html">reader.html</a> to run a reading session, or click <strong>Preview Sample Cohort</strong> above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No local sessions recorded yet. Open <a href="reader.html">reader.html</a> to run a reading session, or click <strong>Preview Sample Cohort</strong> above.</td></tr>`;
       } else {
         tbody.innerHTML = records.map((r) => {
           const interests = (r.interests && r.interests.length)
@@ -501,6 +500,20 @@
             }
           }
 
+          // Format Read-Aloud Prosody Check-In Telemetry
+          const voiceList = r.voiceCheckIns || [];
+          let voiceCell = `<span style="color:var(--text-muted); font-size:0.82rem;">Pending</span>`;
+          if (voiceList.length > 0) {
+            const latestV = voiceList[voiceList.length - 1];
+            const vInterp = latestV.serverInterpretation;
+            if (vInterp && vInterp.fluencyBand) {
+              voiceCell = `<span class="tag tag-green">${vInterp.fluencyBand}</span> <span style="font-size:0.78rem; color:var(--text-muted);">(${vInterp.prosodyAdjustedWpm} WPM &middot; ${vInterp.syllablesPerSec} syl/s)</span>`;
+            } else {
+              const sylRate = latestV.durationSec > 0 ? (latestV.syllablePeaks / latestV.durationSec).toFixed(2) : "0.00";
+              voiceCell = `<span class="tag">${latestV.syllablePeaks || 0} peaks</span> <span style="font-size:0.78rem; color:var(--text-muted);">(${sylRate} syl/s &middot; ${latestV.durationSec || 0}s)</span>`;
+            }
+          }
+
           const statusTag = r.routingProbe && r.routingProbe.assignedTrack
             ? `<span class="tag tag-green">Active Reader</span>`
             : `<span class="tag tag-amber">In Intake</span>`;
@@ -513,6 +526,7 @@
               <td>${track}</td>
               <td>${lookups}</td>
               <td>${gazeCell}</td>
+              <td>${voiceCell}</td>
               <td>${statusTag}</td>
             </tr>
           `;
@@ -561,7 +575,11 @@
         "Gaze_Samples",
         "Gaze_Regression_Sweep_Ratio",
         "Gaze_Verified_WPM",
-        "Gaze_Fluency_Band"
+        "Gaze_Fluency_Band",
+        "Voice_Syllable_Peaks",
+        "Voice_Syllables_Per_Sec",
+        "Voice_Prosody_WPM",
+        "Voice_Fluency_Band"
       ];
       const rows = records.map((r) => {
         const interests = `"${(r.interests || []).join("; ")}"`;
@@ -578,7 +596,16 @@
         const gWpm = interp ? interp.gazeVerifiedWpm : "";
         const gBand = interp ? `"${interp.fluencyBand}"` : (latest ? `"Recorded Offline"` : `"Pending"`);
 
-        return [r.sessionId, interests, mot, track, lookups, gSamples, gRS, gWpm, gBand].join(",");
+        const voiceList = r.voiceCheckIns || [];
+        const latestV = voiceList.length ? voiceList[voiceList.length - 1] : null;
+        const vInterp = latestV && latestV.serverInterpretation ? latestV.serverInterpretation : null;
+
+        const vPeaks = latestV ? (latestV.syllablePeaks || 0) : "";
+        const vSylSec = vInterp ? vInterp.syllablesPerSec : (latestV && latestV.durationSec > 0 ? (latestV.syllablePeaks / latestV.durationSec).toFixed(2) : "");
+        const vWpm = vInterp ? vInterp.prosodyAdjustedWpm : "";
+        const vBand = vInterp ? `"${vInterp.fluencyBand}"` : (latestV ? `"Recorded Offline"` : `"Pending"`);
+
+        return [r.sessionId, interests, mot, track, lookups, gSamples, gRS, gWpm, gBand, vPeaks, vSylSec, vWpm, vBand].join(",");
       });
 
       const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
