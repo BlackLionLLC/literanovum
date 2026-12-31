@@ -395,6 +395,28 @@
       <div id="glossBox" class="gloss-box">
         <strong id="glossWord"></strong>: <span id="glossDef"></span>
       </div>
+            <div id="glossBox" class="gloss-box">
+        <strong id="glossWord"></strong>: <span id="glossDef"></span>
+      </div>
+
+      <!-- CONTEXTUAL AI READING COMPANION -->
+      <div id="aiCompanionBox" style="margin-top:1.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); padding:1.15rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:0.5rem;">
+          <strong style="font-size:0.92rem; color:var(--accent);">Ask About This Passage</strong>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="book-tab" style="font-size:0.78rem; padding:0.25rem 0.6rem;" onclick="sendQuickAsk('Explain this passage in simpler English.')">Simpler English</button>
+            <button type="button" class="book-tab" style="font-size:0.78rem; padding:0.25rem 0.6rem;" onclick="sendQuickAsk('Summarize what is happening here.')">Summarize</button>
+            <button type="button" class="book-tab" style="font-size:0.78rem; padding:0.25rem 0.6rem;" onclick="sendQuickAsk('Explain this passage in Amharic.')">አማርኛ (Amharic)</button>
+          </div>
+        </div>
+
+        <div id="aiChatThread" style="display:none; max-height:220px; overflow-y:auto; background:#fff; border:1px solid var(--border); border-radius:6px; padding:0.75rem; margin-bottom:0.75rem; font-size:0.9rem; line-height:1.55;"></div>
+
+        <form onsubmit="handleAskSubmit(event)" style="display:flex; gap:0.5rem;">
+          <input id="aiAskInput" type="text" placeholder="Ask a question about what you're reading..." style="flex:1; padding:0.6rem 0.85rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.92rem; background:#fff;" />
+          <button type="submit" id="btnAskSend" class="btn" style="padding:0.6rem 1.1rem;">Ask</button>
+        </form>
+      </div>
     </section>
   </main>
 
