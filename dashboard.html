@@ -472,7 +472,7 @@
       // Render Table
       const tbody = document.getElementById("sessionTableBody");
       if (!records.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="empty-note">No local sessions recorded yet. Open <a href="reader.html">reader.html</a> to run a reading session, or click <strong>Preview Sample Cohort</strong> above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-note">No local sessions recorded yet. Open <a href="reader.html">reader.html</a> to run a reading session, or click <strong>Preview Sample Cohort</strong> above.</td></tr>`;
       } else {
         tbody.innerHTML = records.map((r) => {
           const interests = (r.interests && r.interests.length)
@@ -485,6 +485,21 @@
             : "Not calibrated yet";
 
           const lookups = (r.readingEvents || []).filter((ev) => ev.type === "word_lookup").length;
+
+          // Format WebGazer Check-In Telemetry
+          const gazeList = r.gazeCheckIns || [];
+          let gazeCell = `<span style="color:var(--text-muted); font-size:0.82rem;">Pending</span>`;
+          if (gazeList.length > 0) {
+            const latest = gazeList[gazeList.length - 1];
+            const interp = latest.serverInterpretation;
+            if (interp && interp.fluencyBand) {
+              gazeCell = `<span class="tag tag-green">${interp.fluencyBand}</span> <span style="font-size:0.78rem; color:var(--text-muted);">(${interp.gazeVerifiedWpm} WPM &middot; R/S ${interp.regressionSweepRatio})</span>`;
+            } else {
+              const rs = latest.forwardSweeps > 0 ? (latest.regressions / latest.forwardSweeps).toFixed(2) : "0.00";
+              gazeCell = `<span class="tag">${latest.samples || 0} samples</span> <span style="font-size:0.78rem; color:var(--text-muted);">(R/S ${rs} &middot; ${latest.durationSec || 0}s)</span>`;
+            }
+          }
+
           const statusTag = r.routingProbe && r.routingProbe.assignedTrack
             ? `<span class="tag tag-green">Active Reader</span>`
             : `<span class="tag tag-amber">In Intake</span>`;
@@ -496,6 +511,7 @@
               <td>${mot}</td>
               <td>${track}</td>
               <td>${lookups}</td>
+              <td>${gazeCell}</td>
               <td>${statusTag}</td>
             </tr>
           `;
@@ -535,13 +551,33 @@
         return;
       }
 
-      const headers = ["Session_ID", "Interests", "Motivation_Index", "Calibration_Track", "Word_Lookups"];
+      const headers = [
+        "Session_ID",
+        "Interests",
+        "Motivation_Index",
+        "Calibration_Track",
+        "Word_Lookups",
+        "Gaze_Samples",
+        "Gaze_Regression_Sweep_Ratio",
+        "Gaze_Verified_WPM",
+        "Gaze_Fluency_Band"
+      ];
       const rows = records.map((r) => {
         const interests = `"${(r.interests || []).join("; ")}"`;
         const mot = r.motivationIndex || "";
         const track = `"${(r.routingProbe && r.routingProbe.assignedTrack) || "Pending"}"`;
         const lookups = (r.readingEvents || []).filter((ev) => ev.type === "word_lookup").length;
-        return [r.sessionId, interests, mot, track, lookups].join(",");
+
+        const gazeList = r.gazeCheckIns || [];
+        const latest = gazeList.length ? gazeList[gazeList.length - 1] : null;
+        const interp = latest && latest.serverInterpretation ? latest.serverInterpretation : null;
+
+        const gSamples = latest ? (latest.samples || 0) : "";
+        const gRS = interp ? interp.regressionSweepRatio : (latest && latest.forwardSweeps > 0 ? (latest.regressions / latest.forwardSweeps).toFixed(2) : "");
+        const gWpm = interp ? interp.gazeVerifiedWpm : "";
+        const gBand = interp ? `"${interp.fluencyBand}"` : (latest ? `"Recorded Offline"` : `"Pending"`);
+
+        return [r.sessionId, interests, mot, track, lookups, gSamples, gRS, gWpm, gBand].join(",");
       });
 
       const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
