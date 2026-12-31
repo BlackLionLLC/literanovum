@@ -89,6 +89,61 @@ Reply strictly in valid JSON with two keys:
       }
     }
 
+        // 2A-2. Contextual "Ask the Text" Reading Companion API
+    if (url.pathname === "/api/ask" && request.method === "POST") {
+      try {
+        const { question, bookTitle, passageText, history } = await request.json();
+        const cleanQ = String(question || "").trim().slice(0, 400);
+        const cleanTitle = String(bookTitle || "").trim().slice(0, 120);
+        const cleanPassage = String(passageText || "").trim().slice(0, 3500);
+
+        if (!cleanQ) {
+          return Response.json({ error: "Missing question" }, { status: 400 });
+        }
+        if (!env.GEMINI_API_KEY) {
+          return Response.json({ error: "API key not configured" }, { status: 500 });
+        }
+
+        const recentTurns = Array.isArray(history)
+          ? history.slice(-4).map((m) => `${m.role === "user" ? "Student" : "Tutor"}: ${String(m.text || "").slice(0, 300)}`).join("\n")
+          : "";
+
+        const systemPrompt = `You are a warm, encouraging reading companion helping a student understand "${cleanTitle}".
+Base your answer on this passage:
+"""
+${cleanPassage}
+"""
+Rules:
+- Keep answers concise (2 to 4 short sentences), clear, and encouraging.
+- Help the student think about the text without judging or lecturing.
+- If the student asks in Amharic or asks for Amharic, respond naturally in Amharic alongside simple English.
+${recentTurns ? `\nRecent conversation:\n${recentTurns}` : ""}`;
+
+        const apiHost = ["generativelanguage", "googleapis", "com"].join(".");
+        const endpoint = `https://${apiHost}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`;
+
+        const geminiRes = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `${systemPrompt}\n\nStudent question: ${cleanQ}` }] }]
+          })
+        });
+
+        if (!geminiRes.ok) {
+          return Response.json({ error: "AI companion unavailable" }, { status: 502 });
+        }
+
+        const data = await geminiRes.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Let's look closely at that sentence together—what part stood out to you?";
+
+        return Response.json({ reply: reply.trim() });
+      } catch (err) {
+        return Response.json({ error: "Ask request failed" }, { status: 502 });
+      }
+    }
+
+    
     // 2B. Server-side WebGazer & Read-Aloud Prosody interpretation
     if (url.pathname === "/api/telemetry" && request.method === "POST") {
       try {
