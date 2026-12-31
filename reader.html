@@ -1240,6 +1240,101 @@
         }
       }
     }
+    /* =========================================================================
+       8. CONTEXTUAL "ASK THE TEXT" AI READING COMPANION
+       ========================================================================= */
+    let aiChatHistory = [];
+
+    function sendQuickAsk(presetPrompt) {
+      const input = document.getElementById("aiAskInput");
+      if (!input) return;
+      input.value = presetPrompt;
+      handleAskSubmit(new Event("submit"));
+    }
+
+    async function handleAskSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("aiAskInput");
+      const btn = document.getElementById("btnAskSend");
+      const thread = document.getElementById("aiChatThread");
+      const question = (input.value || "").trim();
+      if (!question) return;
+
+      input.value = "";
+      thread.style.display = "block";
+      appendChatMessage("user", question);
+
+      // Log question as an active comprehension telemetry event in IndexedDB
+      sessionState.readingEvents.push({
+        type: "ai_text_query",
+        bookId: sessionState.activeBookId,
+        questionLength: question.length,
+        atMs: Math.round(performance.now())
+      });
+      persistSession();
+
+      if (!navigator.onLine) {
+        appendChatMessage("ai", "Offline mode — your question was logged, and AI discussion resumes when connected to Wi-Fi.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "...";
+      const thinkingId = appendChatMessage("ai", "Reading along with you...");
+
+      try {
+        const passageText = document.getElementById("readerBody").innerText || "";
+        const bookTitle = document.getElementById("bookTitle").textContent || "";
+
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            bookTitle,
+            passageText,
+            history: aiChatHistory
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        const reply = res.ok && data.reply
+          ? data.reply
+          : "I couldn't reach the reading companion right now—try again in a moment.";
+
+        updateChatMessage(thinkingId, reply);
+        aiChatHistory.push({ role: "user", text: question }, { role: "ai", text: reply });
+      } catch {
+        updateChatMessage(thinkingId, "Connection paused — keep reading and try again when online.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Ask";
+      }
+    }
+
+    function appendChatMessage(role, text) {
+      const thread = document.getElementById("aiChatThread");
+      const id = "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const div = document.createElement("div");
+      div.id = id;
+      div.style.marginBottom = "0.6rem";
+      div.innerHTML = role === "user"
+        ? `<div style="color:var(--accent); font-weight:600;">You: <span style="font-weight:400; color:var(--text-main);">${escapeHtml(text)}</span></div>`
+        : `<div style="background:#f8fafc; border-left:3px solid var(--highlight); padding:0.45rem 0.65rem; border-radius:4px; color:var(--text-main);">${escapeHtml(text)}</div>`;
+      thread.appendChild(div);
+      thread.scrollTop = thread.scrollHeight;
+      return id;
+    }
+
+    function updateChatMessage(id, newText) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.innerHTML = `<div style="background:#f8fafc; border-left:3px solid var(--highlight); padding:0.45rem 0.65rem; border-radius:4px; color:var(--text-main);">${escapeHtml(newText)}</div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
 
     // Boot
     initDB();
