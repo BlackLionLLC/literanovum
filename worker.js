@@ -39,7 +39,7 @@ export default {
       }
     }
 
-    // 2. Handle server-side dictionary & Amharic gloss API
+    // 2A. Handle server-side dictionary & Amharic gloss API
     if (url.pathname === "/api/lookup" && request.method === "POST") {
       try {
         const { word, sentence } = await request.json();
@@ -86,6 +86,77 @@ Reply strictly in valid JSON with two keys:
         });
       } catch (err) {
         return Response.json({ error: "Lookup failed", message: err.message }, { status: 502 });
+      }
+    }
+
+    // 2B. Server-side WebGazer & Read-Aloud Prosody interpretation
+    if (url.pathname === "/api/telemetry" && request.method === "POST") {
+      try {
+        const payload = await request.json();
+
+        // Score Read-Aloud Prosody Check-In
+        if (payload.voiceProbe) {
+          const v = payload.voiceProbe;
+          const durationSec = Math.max(1, Number(v.durationSec || 1));
+          const activeSpeechSec = Number(v.activeSpeechSec || 0);
+          const syllables = Number(v.syllablePeaks || 0);
+          const longStalls = Number(v.longStalls || 0);
+          const wordCount = Number(v.wordCount || 58);
+
+          const phonationRatio = Number((activeSpeechSec / durationSec).toFixed(2));
+          const syllablesPerSec = Number((syllables / durationSec).toFixed(2));
+          const prosodyAdjustedWpm = Math.round(((wordCount / durationSec) * 60) * Math.min(1, phonationRatio + 0.25));
+
+          let fluencyBand = "Developing";
+          if (phonationRatio < 0.30) fluencyBand = "Low Audio / Retry";
+          else if (longStalls <= 2 && syllablesPerSec >= 2.2) fluencyBand = "Fluent Prosody";
+          else if (longStalls <= 5 && syllablesPerSec >= 1.5) fluencyBand = "Progressing";
+
+          return Response.json({
+            type: "voice_prosody",
+            phonationRatio,
+            syllablesPerSec,
+            longStalls,
+            prosodyAdjustedWpm,
+            fluencyBand
+          });
+        }
+
+        // Score WebGazer Check-In
+        const g = payload.gazeProbe || {};
+        const samples = Number(g.samples || 0);
+        const onText = Number(g.onTextSamples || 0);
+        const sweeps = Number(g.forwardSweeps || 0);
+        const regressions = Number(g.regressions || 0);
+        const lineReturns = Number(g.lineReturns || 0);
+        const durationSec = Math.max(1, Number(g.durationSec || 1));
+        const wordCount = Number(g.wordCount || 62);
+
+        const onTextRatio = samples > 0 ? Number((onText / samples).toFixed(2)) : 0;
+        const regressionSweepRatio = sweeps > 0 ? Number((regressions / sweeps).toFixed(2)) : 0;
+        const rawWpm = (wordCount / durationSec) * 60;
+        const gazeVerifiedWpm = Math.round(rawWpm * Math.max(0.25, onTextRatio));
+
+        let validityFlag = "valid";
+        if (samples < 15 || onTextRatio < 0.55) validityFlag = "low_attention_or_lighting";
+        else if (durationSec < 8 && lineReturns === 0) validityFlag = "rapid_skim";
+
+        let fluencyBand = "Developing";
+        if (validityFlag !== "valid") fluencyBand = "Recalibrate / Retry";
+        else if (regressionSweepRatio <= 0.22 && gazeVerifiedWpm >= 110) fluencyBand = "Fluent";
+        else if (regressionSweepRatio <= 0.35 && gazeVerifiedWpm >= 75) fluencyBand = "Progressing";
+
+        return Response.json({
+          type: "gaze_fluency",
+          validityFlag,
+          onTextRatio,
+          regressionSweepRatio,
+          lineReturns,
+          gazeVerifiedWpm,
+          fluencyBand
+        });
+      } catch (err) {
+        return Response.json({ error: "Telemetry interpretation failed" }, { status: 400 });
       }
     }
 
