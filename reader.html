@@ -419,22 +419,6 @@
       </div>
     </section>
   </main>
-
-  <!-- OFFLINE TELEMETRY INSPECTOR -->
-  <div class="telemetry-drawer">
-    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
-      <button class="btn btn-outline" style="font-size:0.82rem; padding:0.45rem 0.9rem;" onclick="toggleTelemetryView()">
-        Inspect Offline Telemetry (IndexedDB)
-      </button>
-      <button class="btn btn-outline" style="font-size:0.82rem; padding:0.45rem 0.9rem;" onclick="toggleSensorStub('webgazer')">
-        WebGazer Hook: <span id="wgStatus">Standby</span>
-      </button>
-      <button class="btn btn-outline" style="font-size:0.82rem; padding:0.45rem 0.9rem;" onclick="toggleSensorStub('vosk')">
-        Vosk Audio Hook: <span id="voskStatus">Standby</span>
-      </button>
-    </div>
-    <div id="telemetryPanel" class="telemetry-panel"></div>
-  </div>
   <script>
     /* =========================================================================
        1. LOCAL INDEXEDDB TELEMETRY ENGINE (OFFLINE-FIRST)
