@@ -1063,6 +1063,161 @@
         document.head.appendChild(s);
       });
     }
+    /* =========================================================================
+       7. PERIODIC PASSAGE-SCOPED READ-ALOUD CHECK-IN (ACCENT-NEUTRAL PROSODY)
+       ========================================================================= */
+    const VOICE_CHECK_PASSAGE = {
+      id: "voice_probe_01",
+      wordCount: 58,
+      title: "Read-Aloud Check-In: Morning at the Market",
+      author: "1-Minute Oral Fluency Probe (Microphone active only for this passage)",
+      paragraphs: [
+        "At dawn, baskets of fresh grain, roasted coffee beans, and woven cloth line the cobblestone square. Merchants greet neighbors warmly as early sunlight reaches the tiled roofs.",
+        "Children carry schoolbooks past the bakery, listening to the steady rhythm of footsteps and morning conversation filling the cool highland air."
+      ]
+    };
+
+    let voiceSampleInterval = null;
+    let voiceMediaStream = null;
+    let voiceAudioCtx = null;
+    let voiceCheckStartedAt = 0;
+
+    async function startTimedVoiceCheckIn() {
+      const completePanel = document.getElementById("gazeCompletePanel");
+      if (completePanel) completePanel.style.display = "none";
+
+      loadBook(VOICE_CHECK_PASSAGE);
+      const body = document.getElementById("readerBody");
+
+      const oldBar = document.getElementById("voiceFinishBar");
+      if (oldBar) oldBar.remove();
+
+      const voiceBar = document.createElement("div");
+      voiceBar.id = "voiceFinishBar";
+      voiceBar.style.cssText = "margin-top:1.5rem; padding:1rem; background:#f0fdfa; border:1px solid #99f6e4; border-radius:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;";
+      voiceBar.innerHTML = `
+        <span id="voicePromptText" style="font-size:0.9rem; color:#115e59; font-weight:600;">Requesting microphone for 1-minute read-aloud...</span>
+        <button type="button" class="btn" style="background:#0f766e;" onclick="finishTimedVoiceCheckIn()">I Finished Reading Aloud</button>
+      `;
+      body.appendChild(voiceBar);
+
+      try {
+        voiceMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        voiceAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = voiceAudioCtx.createMediaStreamSource(voiceMediaStream);
+        const analyser = voiceAudioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
+        const promptEl = document.getElementById("voicePromptText");
+        if (promptEl) promptEl.textContent = "Microphone active. Read the passage aloud at a comfortable, natural pace.";
+
+        voiceCheckStartedAt = performance.now();
+        const probeRecord = {
+          probeId: VOICE_CHECK_PASSAGE.id,
+          wordCount: VOICE_CHECK_PASSAGE.wordCount,
+          startedAt: new Date().toISOString(),
+          durationSec: 0,
+          activeSpeechSec: 0,
+          syllablePeaks: 0,
+          pauseCount: 0,
+          longStalls: 0
+        };
+
+        let wasSpeaking = false;
+        let currentSilenceSec = 0;
+
+        // Sample vocal envelope every 100ms (10 Hz) to detect syllable peaks & stalls
+        voiceSampleInterval = setInterval(() => {
+          analyser.getByteFrequencyData(freqData);
+          // Focus on speech frequency bins (roughly 300Hz - 3400Hz)
+          let sum = 0;
+          for (let i = 2; i < 24; i++) sum += freqData[i];
+          const avgEnergy = sum / 22;
+          const isSpeaking = avgEnergy > 22;
+
+          if (isSpeaking) {
+            probeRecord.activeSpeechSec = Number((probeRecord.activeSpeechSec + 0.1).toFixed(1));
+            if (!wasSpeaking) {
+              probeRecord.syllablePeaks++;
+              if (currentSilenceSec >= 1.5) probeRecord.longStalls++;
+              currentSilenceSec = 0;
+            }
+          } else {
+            if (wasSpeaking) probeRecord.pauseCount++;
+            currentSilenceSec += 0.1;
+          }
+          wasSpeaking = isSpeaking;
+        }, 100);
+
+        window._activeVoiceProbe = probeRecord;
+      } catch (err) {
+        const promptEl = document.getElementById("voicePromptText");
+        if (promptEl) promptEl.textContent = "Microphone unavailable — timing read-aloud pace only.";
+        voiceCheckStartedAt = performance.now();
+        window._activeVoiceProbe = {
+          probeId: VOICE_CHECK_PASSAGE.id,
+          wordCount: VOICE_CHECK_PASSAGE.wordCount,
+          micFallback: true
+        };
+      }
+    }
+
+    async function finishTimedVoiceCheckIn() {
+      // 1. Remove bar and show the green Open Library panel FIRST
+      const bar = document.getElementById("voiceFinishBar");
+      if (bar) bar.remove();
+
+      const completePanel = document.getElementById("gazeCompletePanel");
+      if (completePanel) {
+        completePanel.querySelector("strong").innerHTML = "Read-Aloud Check-In Complete &mdash; Microphone Off";
+        completePanel.style.display = "flex";
+      }
+
+      // 2. Stop sampling and release microphone hardware tracks immediately
+      clearInterval(voiceSampleInterval);
+      try {
+        if (voiceMediaStream) {
+          voiceMediaStream.getTracks().forEach((track) => track.stop());
+          voiceMediaStream = null;
+        }
+        if (voiceAudioCtx) {
+          voiceAudioCtx.close();
+          voiceAudioCtx = null;
+        }
+      } catch {}
+
+      // 3. Save to IndexedDB
+      const completed = window._activeVoiceProbe;
+      window._activeVoiceProbe = null;
+
+      if (completed) {
+        completed.durationSec = Number(((performance.now() - voiceCheckStartedAt) / 1000).toFixed(1));
+        sessionState.voiceCheckIns = sessionState.voiceCheckIns || [];
+        sessionState.voiceCheckIns.push(completed);
+        persistSession();
+
+        // 4. Score accent-neutral prosody metrics on server when online
+        if (navigator.onLine) {
+          try {
+            const res = await fetch("/api/telemetry", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: sessionState.sessionId,
+                motivationIndex: sessionState.motivationIndex,
+                voiceProbe: completed
+              })
+            });
+            if (res.ok) {
+              completed.serverInterpretation = await res.json();
+              persistSession();
+            }
+          } catch {}
+        }
+      }
+    }
 
     // Boot
     initDB();
