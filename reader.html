@@ -373,7 +373,10 @@
           <strong id="milestoneTitle" style="color:#92400e; display:block; font-size:0.95rem;">Milestone Check-In Ready</strong>
           <span id="milestoneDesc" style="color:#78350f; font-size:0.86rem;">Complete a quick 1-minute reading check-in before starting your next chapter.</span>
         </div>
-        <button class="btn" style="background:var(--highlight);" onclick="startTimedGazeCheckIn()">Start 1-Min Check-In &rarr;</button>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn" style="background:var(--highlight);" onclick="startTimedGazeCheckIn()">1-Min Gaze Check-In &rarr;</button>
+          <button type="button" class="btn" style="background:#0f766e;" onclick="startTimedVoiceCheckIn()">1-Min Read-Aloud Check-In &rarr;</button>
+        </div>
       </div>
 
       <h2 id="bookTitle" style="margin-bottom:0.25rem;"></h2>
