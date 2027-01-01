@@ -480,8 +480,8 @@
       }
     }
 
-    /* =========================================================================
-       2. STAGE 1: NON-PUNITIVE INTAKE & MOTIVATION BASELINE
+      /* =========================================================================
+       2. STAGE 1: CLOUDFLARE KV TIER/CATALOG LOADER & MOTIVATION BASELINE
        ========================================================================= */
     const MOTIVATION_QUESTIONS = [
       "I enjoy reading when I get to pick the story or topic.",
@@ -493,16 +493,73 @@
 
     const LIKERT_LABELS = ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"];
 
-    function renderIntake() {
-      document.querySelectorAll("#interestGrid .chip").forEach((chip) => {
+    let activeTier = "tier0";
+    let loadedCatalogBooks = [];
+
+    async function loadTierCatalog(tier) {
+      activeTier = tier;
+      sessionState.selectedTier = tier;
+      const bookGrid = document.getElementById("bookGrid");
+      const cacheKey = `ln_catalog_${tier}`;
+      bookGrid.innerHTML = '<div class="chip">Loading passages...</div>';
+
+      try {
+        const res = await fetch(`/api/books?tier=${encodeURIComponent(tier)}`);
+        if (!res.ok) throw new Error("Catalog fetch failed");
+        const data = await res.json();
+        localStorage.setItem(cacheKey, JSON.stringify(data));
+        renderBookChips(data.books || []);
+      } catch (err) {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          renderBookChips(JSON.parse(cached).books || []);
+        } else {
+          bookGrid.innerHTML = '<div class="chip">Offline — no cached passages for this tier</div>';
+        }
+      }
+    }
+
+    function renderBookChips(books) {
+      loadedCatalogBooks = books;
+      const bookGrid = document.getElementById("bookGrid");
+      if (!books.length) {
+        bookGrid.innerHTML = '<div class="chip">No passages in this tier yet</div>';
+        return;
+      }
+
+      bookGrid.innerHTML = books.map((item) => `
+        <div class="chip" data-book="${item.book}" data-ch="${item.ch}" data-title="${item.title}">
+          ${item.title}
+        </div>
+      `).join("");
+
+      bookGrid.querySelectorAll(".chip").forEach((chip) => {
         chip.addEventListener("click", () => {
           chip.classList.toggle("selected");
-          sessionState.interests = Array.from(document.querySelectorAll("#interestGrid .chip.selected"))
-            .map((c) => c.dataset.topic);
+          const selectedChips = Array.from(bookGrid.querySelectorAll(".chip.selected"));
+          sessionState.interests = selectedChips.map((c) => c.dataset.title);
+          sessionState.selectedChapters = selectedChips.map((c) => ({
+            tier: activeTier,
+            book: c.dataset.book,
+            ch: c.dataset.ch,
+            title: c.dataset.title
+          }));
           validateIntake();
           persistSession();
         });
       });
+    }
+
+    function renderIntake() {
+      document.querySelectorAll("#tierGrid .chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll("#tierGrid .chip").forEach((c) => c.classList.remove("selected", "active"));
+          chip.classList.add("selected", "active");
+          loadTierCatalog(chip.dataset.tier);
+        });
+      });
+
+      loadTierCatalog("tier0");
 
       const container = document.getElementById("motivationContainer");
       MOTIVATION_QUESTIONS.forEach((q, idx) => {
@@ -532,7 +589,7 @@
     }
 
     function validateIntake() {
-      const okInterests = sessionState.interests.length >= 2;
+      const okInterests = sessionState.interests.length >= 1;
       const okMot = Object.keys(sessionState.motivationScores).length === MOTIVATION_QUESTIONS.length;
       document.getElementById("btnStartStage2").disabled = !(okInterests && okMot);
     }
