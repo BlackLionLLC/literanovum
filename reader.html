@@ -330,14 +330,14 @@
       <h1>Welcome to Your Reading Space</h1>
       <p class="subtitle">Pick a few topics you enjoy so we can stock your shelf. There are no grades or timers here.</p>
 
-      <h3 style="font-size:1rem; margin-bottom:0.75rem;">1. Choose at least 2 topics you like:</h3>
-      <div class="interest-grid" id="interestGrid">
-        <div class="chip" data-topic="Adventure">Adventure &amp; Survival</div>
-        <div class="chip" data-topic="Science">Science &amp; Nature</div>
-        <div class="chip" data-topic="Mystery">Mystery &amp; Detectives</div>
-        <div class="chip" data-topic="Biography">Real-Life Heroes</div>
-        <div class="chip" data-topic="Sports">Sports &amp; Endurance</div>
-        <div class="chip" data-topic="History">World History</div>
+      <h3 style="font-size:1rem; margin-bottom:0.75rem;">1. Select your reading tier and passage:</h3>
+      <div class="interest-grid" id="tierGrid" style="margin-bottom:0.75rem;">
+        <div class="chip active" data-tier="tier0">Tier 0 (Starter)</div>
+        <div class="chip" data-tier="tier1">Tier 1 (Foundational)</div>
+        <div class="chip" data-tier="tier2">Tier 2 (Intermediate)</div>
+      </div>
+      <div class="interest-grid" id="bookGrid">
+        <div class="chip">Loading passages...</div>
       </div>
 
       <h3 style="font-size:1rem; margin-bottom:0.5rem;">2. Quick reading check-in:</h3>
