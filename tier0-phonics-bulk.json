@@ -1,0 +1,46 @@
+[
+  {
+    "key": "catalog:tier0",
+    "value": "{\"tier\":\"tier0\",\"books\":[{\"book\":\"phonics\",\"ch\":\"01\",\"title\":\"At the Shop\"},{\"book\":\"phonics\",\"ch\":\"02\",\"title\":\"On the Train\"},{\"book\":\"phonics\",\"ch\":\"03\",\"title\":\"Lunch Time\"},{\"book\":\"phonics\",\"ch\":\"04\",\"title\":\"The Cold Weather\"},{\"book\":\"phonics\",\"ch\":\"05\",\"title\":\"The Bus Stop\"},{\"book\":\"phonics\",\"ch\":\"06\",\"title\":\"New in Class\"},{\"book\":\"phonics\",\"ch\":\"07\",\"title\":\"In the Bag\"},{\"book\":\"phonics\",\"ch\":\"08\",\"title\":\"Morning Routine\"},{\"book\":\"phonics\",\"ch\":\"09\",\"title\":\"Helping at Home\"},{\"book\":\"phonics\",\"ch\":\"10\",\"title\":\"After School\"}]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:01",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"01\",\"title\":\"At the Shop\",\"author\":\"LiteraNovum Tier 0 • Target: sh digraph\",\"paragraphs\":[\"\\\"Hi, Sam! Is the shop open?\\\"\",\"\\\"Yes, Maya. Come in! What do you wish to buy?\\\"\",\"\\\"I need a shirt and a short coat.\\\"\",\"\\\"Look on that top shelf. We have red and blue.\\\"\",\"\\\"Thanks! Here is my cash.\\\"\",\"\\\"Thank you. Have a good day!\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:02",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"02\",\"title\":\"On the Train\",\"author\":\"LiteraNovum Tier 0 • Target: tr blend\",\"paragraphs\":[\"\\\"Is this the fast train to town?\\\"\",\"\\\"Yes, it is. Take a seat by me.\\\"\",\"\\\"Thanks. Do you take this trip every day?\\\"\",\"\\\"Yes, I travel to work on this track.\\\"\",\"\\\"Look out the window! That red truck is fast.\\\"\",\"\\\"Yes, it is!\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:03",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"03\",\"title\":\"Lunch Time\",\"author\":\"LiteraNovum Tier 0 • Target: ch digraph\",\"paragraphs\":[\"\\\"What do you have for lunch, Leo?\\\"\",\"\\\"I have cheese, bread, and a sweet peach.\\\"\",\"\\\"Sit on this bench with me. We can chat.\\\"\",\"\\\"Good idea! Do you want a chip?\\\"\",\"\\\"No, thank you. I have too much food!\\\"\",\"\\\"Okay, let us eat.\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:04",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"04\",\"title\":\"The Cold Weather\",\"author\":\"LiteraNovum Tier 0 • Target: th digraph\",\"paragraphs\":[\"\\\"Is that your thick coat, Hana?\\\"\",\"\\\"Yes, this wind is very cold today.\\\"\",\"\\\"I think it will rain soon.\\\"\",\"\\\"Look at those dark clouds in the sky.\\\"\",\"\\\"Let us walk fast to the bus stop.\\\"\",\"\\\"Good plan. Thank you for walking with me!\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:05",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"05\",\"title\":\"The Bus Stop\",\"author\":\"LiteraNovum Tier 0 • Target: st blend\",\"paragraphs\":[\"\\\"Stop and wait at the corner, Tariq.\\\"\",\"\\\"Is the bus late?\\\"\",\"\\\"Yes, it is stuck in traffic down the street.\\\"\",\"\\\"Let us stand under the roof out of the sun.\\\"\",\"\\\"Good idea. Look, it is coming fast now!\\\"\",\"\\\"Great! Let us step on.\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:06",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"06\",\"title\":\"New in Class\",\"author\":\"LiteraNovum Tier 0 • Target: Verb to be — am / is / are\",\"paragraphs\":[\"\\\"Hello! I am Rosa. What is your name?\\\"\",\"\\\"Hi, Rosa. I am Kenji. Are you new here?\\\"\",\"\\\"Yes, I am. This class is big!\\\"\",\"\\\"Do not worry. The students are very kind.\\\"\",\"\\\"That is good to hear. Thank you!\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:07",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"07\",\"title\":\"In the Bag\",\"author\":\"LiteraNovum Tier 0 • Target: Verb to have — have / has\",\"paragraphs\":[\"\\\"Do you have a pen, Sofia?\\\"\",\"\\\"Yes, I have two pens in my bag.\\\"\",\"\\\"Does Leo have paper?\\\"\",\"\\\"Yes, he has a blue book and a ruler.\\\"\",\"\\\"Great! Now we have all we need for class.\\\"\",\"\\\"Let us start!\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:08",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"08\",\"title\":\"Morning Routine\",\"author\":\"LiteraNovum Tier 0 • Target: Simple Present -s ending\",\"paragraphs\":[\"\\\"When does Maya wake up?\\\"\",\"\\\"She wakes up at six every day.\\\"\",\"\\\"Does she walk to work?\\\"\",\"\\\"No, she takes the blue bus. She drinks hot tea on the way.\\\"\",\"\\\"She works hard!\\\"\",\"\\\"Yes, she loves her job.\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:09",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"09\",\"title\":\"Helping at Home\",\"author\":\"LiteraNovum Tier 0 • Target: pl & cl blends\",\"paragraphs\":[\"\\\"Can you help me clean the table, Niran?\\\"\",\"\\\"Yes! Where do I put these plates?\\\"\",\"\\\"Put them on the clean shelf, please.\\\"\",\"\\\"Done! Do you have a cloth to wipe the top?\\\"\",\"\\\"Here it is. Thank you for the help!\\\"\"]}"
+  },
+  {
+    "key": "chapter:tier0:phonics:10",
+    "value": "{\"tier\":\"tier0\",\"book\":\"phonics\",\"ch\":\"10\",\"title\":\"After School\",\"author\":\"LiteraNovum Tier 0 • Target: Simple Future will\",\"paragraphs\":[\"\\\"What will you do after class today?\\\"\",\"\\\"I will walk to the park and read my book.\\\"\",\"\\\"Will your brother come with you?\\\"\",\"\\\"Yes, he will bring a ball. We will play until sunset.\\\"\",\"\\\"Have fun! I will see you tomorrow.\\\"\"]}"
+  }
+]
