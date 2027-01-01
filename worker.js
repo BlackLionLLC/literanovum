@@ -214,6 +214,48 @@ ${recentTurns ? `\nRecent conversation:\n${recentTurns}` : ""}`;
         return Response.json({ error: "Telemetry interpretation failed" }, { status: 400 });
       }
     }
+    // 2C. Private Hybrid KV + R2 Library Endpoint (/api/books)
+    if (url.pathname === "/api/books" && request.method === "POST") {
+      try {
+        const { action, tier, key } = await request.json();
+        const allowedTiers = ["tier0", "tier1", "tier2"];
+        let lookupKey = "";
+
+        if (action === "catalog") {
+          const safeTier = allowedTiers.includes(tier) ? tier : "tier0";
+          lookupKey = `catalog:${safeTier}`;
+        } else if (action === "chapter") {
+          const cleanKey = String(key || "").trim();
+          // Strictly validate key pattern so no arbitrary keys can be queried
+          if (!/^chapter:tier[0-2]:[a-z0-9_]+:[0-9]{2,3}$/i.test(cleanKey)) {
+            return Response.json({ error: "Invalid chapter key" }, { status: 400 });
+          }
+          lookupKey = cleanKey;
+        } else {
+          return Response.json({ error: "Invalid action" }, { status: 400 });
+        }
+
+        // 1. Check Workers KV first (fast edge cache)
+        let rawJson = env.BOOKS_KV ? await env.BOOKS_KV.get(lookupKey) : null;
+
+        // 2. Fallback to Cloudflare R2 automatically if bound later
+        if (!rawJson && env.BOOKS_R2) {
+          const r2Path = lookupKey.replace(/:/g, "/") + ".json";
+          const r2Obj = await env.BOOKS_R2.get(r2Path);
+          if (r2Obj) rawJson = await r2Obj.text();
+        }
+
+        if (!rawJson) {
+          return Response.json({ error: "Not found", key: lookupKey }, { status: 404 });
+        }
+
+        return new Response(rawJson, {
+          headers: { "Content-Type": "application/json" }
+        });
+      } catch (err) {
+        return Response.json({ error: "Library lookup failed" }, { status: 500 });
+      }
+    }
 
     // 3. Serve index.html, reader.html, and dashboard.html to authorized users
     const assetResponse = await env.ASSETS.fetch(request);
