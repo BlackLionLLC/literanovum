@@ -1129,38 +1129,14 @@
       }
     }
 
-    function returnToLibrary() {
+    async function returnToLibrary() {
       const completePanel = document.getElementById("gazeCompletePanel");
       if (completePanel) completePanel.style.display = "none";
 
       const banner = document.getElementById("milestoneBanner");
       if (banner) banner.style.display = "none";
 
-      const sorted = [...SAMPLE_LIBRARY].sort((a, b) => {
-        const aMatch = sessionState.interests.includes(a.topic) ? -1 : 1;
-        const bMatch = sessionState.interests.includes(b.topic) ? -1 : 1;
-        return aMatch - bMatch;
-      });
-
-      const tabs = document.getElementById("bookTabs");
-      if (tabs) {
-        tabs.innerHTML = "";
-        sorted.forEach((book, i) => {
-          const btn = document.createElement("button");
-          btn.className = "book-tab" + (i === 0 ? " active" : "");
-          btn.textContent = book.title.replace(" (Excerpt)", "");
-          btn.onclick = () => {
-            document.querySelectorAll(".book-tab").forEach((t) => t.classList.remove("active"));
-            btn.classList.add("active");
-            loadBook(book);
-          };
-          tabs.appendChild(btn);
-        });
-      }
-
-      if (sorted.length > 0) {
-        loadBook(sorted[0]);
-      }
+      await initReader();
     }
 
     function loadExternalScript(src) {
