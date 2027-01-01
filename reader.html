@@ -721,38 +721,19 @@
       goToStage(3);
     }
 
-    /* =========================================================================
        4. STAGE 3: DISTRACTION-FREE READER & TAP-TO-GLOSS
        ========================================================================= */
-    const SAMPLE_LIBRARY = [
+    const FALLBACK_LIBRARY = [
       {
-        id: "call_wild",
-        topic: "Adventure",
-        title: "The Call of the Wild (Excerpt)",
-        author: "Jack London — Public Domain",
+        id: "tier0:medical:01",
+        tier: "tier0",
+        book: "medical",
+        ch: "01",
+        title: "The Heart (Offline Sample)",
+        author: "LiteraNovum STEM Library",
         paragraphs: [
-          "Buck did not read the newspapers, or he would have known that trouble was brewing, not alone for himself, but for every tide-water dog, strong of muscle and with warm, long hair, from Puget Sound to San Diego.",
-          "Because men, groping in the Arctic darkness, had found a yellow metal, and because steamship and transportation companies were booming the find, thousands of men were rushing into the Northland. These men wanted dogs, and the dogs they wanted were heavy dogs, with strong muscles by which to toil, and furry coats to protect them from the frost."
-        ]
-      },
-      {
-        id: "hound_baskervilles",
-        topic: "Mystery",
-        title: "The Hound of the Baskervilles (Excerpt)",
-        author: "Arthur Conan Doyle — Public Domain",
-        paragraphs: [
-          "Mr. Sherlock Holmes, who was usually very late in the mornings, save upon those not infrequent occasions when he was up all night, was seated at the breakfast table. I stood upon the hearth-rug and picked up the stick which our visitor had left behind him the night before.",
-          "It was a fine, thick piece of wood, bulbous-headed, of the sort which is known as a Penang lawyer. Just under the head was a broad silver band nearly an inch across."
-        ]
-      },
-      {
-        id: "origin_species",
-        topic: "Science",
-        title: "The Voyage of the Beagle (Excerpt)",
-        author: "Charles Darwin — Public Domain",
-        paragraphs: [
-          "After having been twice driven back by heavy southwestern gales, Her Majesty's ship Beagle, a ten-gun brig, under the command of Captain Fitz Roy, R.N., sailed from Devonport on the 27th of December, 1831.",
-          "The object of the expedition was to complete the survey of Patagonia and Tierra del Fuego, and to carry a chain of chronometrical measurements round the World."
+          "Your heart is a strong muscle inside your chest. It pumps blood through tubes called blood vessels to every part of your body.",
+          "Blood carries oxygen and food to your cells so you can move, think, and grow."
         ]
       }
     ];
@@ -799,30 +780,84 @@
       }
     }
 
-    function initReader() {
+    async function fetchKVChapter(item) {
+      const id = `${item.tier}:${item.book}:${item.ch}`;
+      const cacheKey = `ln_chapter_${id}`;
+      try {
+        const res = await fetch(
+          `/api/books?tier=${encodeURIComponent(item.tier)}&book=${encodeURIComponent(item.book)}&ch=${encodeURIComponent(item.ch)}`
+        );
+        if (!res.ok) throw new Error("Chapter fetch failed");
+        const data = await res.json();
+        const paragraphs = Array.isArray(data.paragraphs)
+          ? data.paragraphs
+          : String(data.text || "").split(/\n\s*\n/).filter(Boolean);
+
+        const normalized = {
+          id,
+          tier: item.tier,
+          book: item.book,
+          ch: item.ch,
+          title: data.title || item.title,
+          author: data.author || `LiteraNovum • ${item.tier.toUpperCase()}`,
+          paragraphs
+        };
+        localStorage.setItem(cacheKey, JSON.stringify(normalized));
+        return normalized;
+      } catch (err) {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) return JSON.parse(cached);
+        return null;
+      }
+    }
+
+    async function initReader() {
       evaluateGazeMilestone();
-      const sorted = [...SAMPLE_LIBRARY].sort((a, b) => {
-        const aMatch = sessionState.interests.includes(a.topic) ? -1 : 1;
-        const bMatch = sessionState.interests.includes(b.topic) ? -1 : 1;
-        return aMatch - bMatch;
-      });
 
+      const selected = (sessionState.selectedChapters && sessionState.selectedChapters.length)
+        ? sessionState.selectedChapters
+        : (loadedCatalogBooks || []).map((b) => ({
+            tier: activeTier,
+            book: b.book,
+            ch: b.ch,
+            title: b.title
+          }));
 
+      const shelfItems = selected.length ? selected : FALLBACK_LIBRARY;
       const tabs = document.getElementById("bookTabs");
       tabs.innerHTML = "";
-      sorted.forEach((book, i) => {
+
+      shelfItems.forEach((item, i) => {
         const btn = document.createElement("button");
         btn.className = "book-tab" + (i === 0 ? " active" : "");
-        btn.textContent = book.title.replace(" (Excerpt)", "");
-        btn.onclick = () => {
+        btn.textContent = item.title;
+        btn.onclick = async () => {
           document.querySelectorAll(".book-tab").forEach((t) => t.classList.remove("active"));
           btn.classList.add("active");
-          loadBook(book);
+          await openKVBook(item);
         };
         tabs.appendChild(btn);
       });
 
-      loadBook(sorted[0]);
+      await openKVBook(shelfItems[0]);
+    }
+
+    async function openKVBook(item) {
+      if (item.paragraphs) {
+        loadBook(item);
+        return;
+      }
+      document.getElementById("bookTitle").textContent = item.title;
+      document.getElementById("bookAuthor").textContent = "Loading passage...";
+      document.getElementById("readerBody").innerHTML = "<p>Loading text...</p>";
+
+      const chapter = await fetchKVChapter(item);
+      if (chapter) {
+        loadBook(chapter);
+      } else {
+        document.getElementById("bookAuthor").textContent = "Offline";
+        document.getElementById("readerBody").innerHTML = "<p>Unable to load this passage offline.</p>";
+      }
     }
 
     function loadBook(book) {
