@@ -214,25 +214,42 @@ ${recentTurns ? `\nRecent conversation:\n${recentTurns}` : ""}`;
         return Response.json({ error: "Telemetry interpretation failed" }, { status: 400 });
       }
     }
+    
     // 2C. Private Hybrid KV + R2 Library Endpoint (/api/books)
-    if (url.pathname === "/api/books" && request.method === "POST") {
+    if (url.pathname === "/api/books" && (request.method === "GET" || request.method === "POST")) {
       try {
-        const { action, tier, key } = await request.json();
         const allowedTiers = ["tier0", "tier1", "tier2"];
         let lookupKey = "";
 
-        if (action === "catalog") {
+        if (request.method === "GET") {
+          const tier = url.searchParams.get("tier") || "tier0";
+          const book = url.searchParams.get("book");
+          const ch = url.searchParams.get("ch");
           const safeTier = allowedTiers.includes(tier) ? tier : "tier0";
-          lookupKey = `catalog:${safeTier}`;
-        } else if (action === "chapter") {
-          const cleanKey = String(key || "").trim();
-          // Strictly validate key pattern so no arbitrary keys can be queried
-          if (!/^chapter:tier[0-2]:[a-z0-9_]+:[0-9]{2,3}$/i.test(cleanKey)) {
-            return Response.json({ error: "Invalid chapter key" }, { status: 400 });
+
+          if (book && ch) {
+            const cleanKey = `chapter:${safeTier}:${book}:${ch}`;
+            if (!/^chapter:tier[0-2]:[a-z0-9_]+:[0-9]{2,3}$/i.test(cleanKey)) {
+              return Response.json({ error: "Invalid chapter key" }, { status: 400 });
+            }
+            lookupKey = cleanKey;
+          } else {
+            lookupKey = `catalog:${safeTier}`;
           }
-          lookupKey = cleanKey;
         } else {
-          return Response.json({ error: "Invalid action" }, { status: 400 });
+          const { action, tier, key } = await request.json();
+          if (action === "catalog") {
+            const safeTier = allowedTiers.includes(tier) ? tier : "tier0";
+            lookupKey = `catalog:${safeTier}`;
+          } else if (action === "chapter") {
+            const cleanKey = String(key || "").trim();
+            if (!/^chapter:tier[0-2]:[a-z0-9_]+:[0-9]{2,3}$/i.test(cleanKey)) {
+              return Response.json({ error: "Invalid chapter key" }, { status: 400 });
+            }
+            lookupKey = cleanKey;
+          } else {
+            return Response.json({ error: "Invalid action" }, { status: 400 });
+          }
         }
 
         // 1. Check Workers KV first (fast edge cache)
