@@ -6,6 +6,11 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": true
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BOOKS_KV",
+      "id": "1c0ab78012554c61b435798079a28545"
+    }
+  ]
 }
-
